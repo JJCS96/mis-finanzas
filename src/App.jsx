@@ -17,6 +17,7 @@ import ExpenseModal from './components/ExpenseModal'
 import DailyMovements from './components/DailyMovements'
 import HistoryAccordion from './components/HistoryAccordion'
 import BudgetModal from './components/BudgetModal'
+import BudgetSummary from './components/BudgetSummary'
 import CategoryEditorModal from './components/CategoryEditorModal'
 import SignOutModal from './components/SignOutModal'
 import AnalyticsPanel from './components/AnalyticsPanel'
@@ -133,6 +134,10 @@ export default function App() {
   const todayTotal = totalOf(groups[today] || [])
   const monthExpenses = (expenses || []).filter((e) => (e.date || '').startsWith(mKey))
   const monthTotal = totalOf(monthExpenses)
+  const spentByCategory = {}
+  for (const e of monthExpenses) {
+    spentByCategory[e.category] = (spentByCategory[e.category] || 0) + (Number(e.amount) || 0)
+  }
   const pastGroups = { ...groups }
   delete pastGroups[today]
 
@@ -431,6 +436,16 @@ export default function App() {
 
       <main className="app-main">
         {!hideMain && <BalanceCard monthIncomes={monthIncomeTotal} monthExpenses={monthTotal} />}
+
+        {!hideMain && (
+          <BudgetSummary
+            monthTotal={monthTotal}
+            spentByCategory={spentByCategory}
+            budget={budget}
+            customCategories={categories}
+            onConfig={() => setBudgetOpen(true)}
+          />
+        )}
 
         {!hideMain && (
           <DailyMovements
