@@ -45,5 +45,14 @@ export default defineConfig({
   ],
   build: {
     outDir: 'dist',
+    rollupOptions: {
+      output: {
+        // Firebase pesa la mayor parte del bundle; separarlo permite cachearlo
+        // aparte y que una actualización de la app no obligue a descargarlo de nuevo.
+        manualChunks: {
+          firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
+        },
+      },
+    },
   },
 })
