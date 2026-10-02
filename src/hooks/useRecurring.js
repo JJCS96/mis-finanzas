@@ -7,10 +7,12 @@ import {
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   updateDoc,
 } from 'firebase/firestore'
 import { db } from '../firebase'
+import { recurringMovementId } from '../utils/recurring'
 
 export function useRecurring(uid) {
   const [recurring, setRecurring] = useState(null)
@@ -65,12 +67,49 @@ export function useRecurring(uid) {
     [uid],
   )
 
-  const setLastGenerated = useCallback(
-    async (id, monthKey) => {
-      await updateDoc(doc(db, 'users', uid, 'recurring', id), { lastGenerated: monthKey })
+  /**
+   * Crea los movimientos pendientes de un recurrente y avanza `lastGenerated`, todo en
+   * una transacción. Cada movimiento usa un id fijo por mes, así que si dos dispositivos
+   * lo generan a la vez, el segundo encuentra el documento y no lo duplica.
+   *
+   * @param {object} r Movimiento recurrente.
+   * @param {Array<{ month: string, date: string }>} pending Salida de pendingRecurringMonths.
+   * @returns {Promise<number>} Cuántos movimientos se crearon.
+   */
+  const generateRecurring = useCallback(
+    async (r, pending) => {
+      if (pending.length === 0) return 0
+      const collectionName = r.kind === 'ingreso' ? 'incomes' : 'expenses'
+      const recurringRef = doc(db, 'users', uid, 'recurring', r.id)
+      const movementRefs = pending.map((p) =>
+        doc(db, 'users', uid, collectionName, recurringMovementId(r.id, p.month)),
+      )
+
+      return runTransaction(db, async (tx) => {
+        // En una transacción, todas las lecturas van antes que las escrituras.
+        const recurringSnap = await tx.get(recurringRef)
+        const movementSnaps = await Promise.all(movementRefs.map((ref) => tx.get(ref)))
+        if (!recurringSnap.exists()) return 0
+
+        let created = 0
+        movementSnaps.forEach((snap, i) => {
+          if (snap.exists()) return
+          tx.set(movementRefs[i], {
+            amount: Number(r.amount) || 0,
+            category: r.category,
+            date: pending[i].date,
+            recurringId: r.id,
+            recurringMonth: pending[i].month,
+            createdAt: serverTimestamp(),
+          })
+          created++
+        })
+        tx.update(recurringRef, { lastGenerated: pending[pending.length - 1].month })
+        return created
+      })
     },
     [uid],
   )
 
-  return { recurring, error, addRecurring, editRecurring, removeRecurring, setLastGenerated }
+  return { recurring, error, addRecurring, editRecurring, removeRecurring, generateRecurring }
 }

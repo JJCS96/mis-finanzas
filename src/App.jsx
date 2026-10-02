@@ -6,7 +6,9 @@ import { useCategories } from './hooks/useCategories'
 import { useBudget } from './hooks/useBudget'
 import { useTheme } from './hooks/useTheme'
 import { useRecurring } from './hooks/useRecurring'
-import { groupByDate, monthKey, todayStr, totalOf } from './utils/dates'
+import { useToday } from './hooks/useToday'
+import { groupByDate, monthKey, totalOf } from './utils/dates'
+import { pendingRecurringMonths } from './utils/recurring'
 import pkg from '../package.json'
 import LoginScreen from './components/LoginScreen'
 import BalanceCard from './components/BalanceCard'
@@ -49,7 +51,9 @@ export default function App() {
   const [recurringOpen, setRecurringOpen] = useState(false)
   const [newMovementType, setNewMovementType] = useState(null)
   const undoTimer = useRef(null)
-  const recurringDone = useRef(new Set())
+  // Recurrentes con una generación en curso, para no lanzar dos transacciones a la vez
+  const recurringInFlight = useRef(new Set())
+  const today = useToday()
 
   useEffect(() => onAuthChange((user) => setAuth({ ready: true, user })), [])
 
@@ -85,7 +89,7 @@ export default function App() {
   } = useCategories(auth.user?.uid, 'incomes')
   const { budget, saveBudget } = useBudget(auth.user?.uid)
   const { theme, toggle } = useTheme()
-  const { recurring, addRecurring, editRecurring, removeRecurring, setLastGenerated } = useRecurring(
+  const { recurring, addRecurring, editRecurring, removeRecurring, generateRecurring } = useRecurring(
     auth.user?.uid,
   )
 
@@ -94,43 +98,19 @@ export default function App() {
     ...(incomes || []).map((i) => ({ ...i, type: 'income' })),
   ].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
 
+  // Genera los movimientos recurrentes pendientes. Se vuelve a evaluar cuando cambian los
+  // recurrentes o el día, así un cobro del día 15 aparece aunque la app esté abierta desde el 14.
   useEffect(() => {
     if (!auth.user?.uid || recurring === null) return
-    const monthNow = monthKey(todayStr())
-    const todayDay = Number(todayStr().slice(8, 10))
-    const [y, m] = monthNow.split('-').map(Number)
-    const daysInMonth = new Date(y, m, 0).getDate()
-
     recurring.forEach((r) => {
-      const key = `${r.id}:${monthNow}`
-      if (recurringDone.current.has(key)) return
-      recurringDone.current.add(key)
-      if (r.lastGenerated === monthNow) return
-      const day = Math.min(r.dayOfMonth || 1, daysInMonth)
-      if (todayDay < day) return
-      const date = `${monthNow}-${String(day).padStart(2, '0')}`
-      const payload = {
-        amount: Number(r.amount) || 0,
-        category: r.category,
-        date,
-        recurringId: r.id,
-        recurringMonth: monthNow,
-      }
-      ;(async () => {
-        try {
-          if (r.kind === 'ingreso') {
-            await addIncome(payload)
-          } else {
-            await addExpense(payload)
-          }
-          await setLastGenerated(r.id, monthNow)
-        } catch (err) {
-          console.error('Fallo al generar recurrente:', err)
-        }
-      })()
+      const pending = pendingRecurringMonths(r, today)
+      if (pending.length === 0 || recurringInFlight.current.has(r.id)) return
+      recurringInFlight.current.add(r.id)
+      generateRecurring(r, pending)
+        .catch((err) => console.error('Fallo al generar recurrente:', err))
+        .finally(() => recurringInFlight.current.delete(r.id))
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auth.user?.uid, recurring])
+  }, [auth.user?.uid, recurring, today, generateRecurring])
 
   if (!auth.ready) {
     return (
@@ -147,7 +127,6 @@ export default function App() {
   }
 
   const user = auth.user
-  const today = todayStr()
   const mKey = monthKey(today)
 
   const groups = groupByDate(expenses || [])
@@ -514,7 +493,7 @@ export default function App() {
           customCategories={editingCategory.kind === 'ingresos' ? incomeCategories : categories}
           fixedCategories={editingCategory.kind === 'ingresos' ? INCOME_CATEGORIES : CATEGORIES}
           expenseCount={
-            (editingCategory.kind === 'ingresos' ? incomes : expenses || [])
+            ((editingCategory.kind === 'ingresos' ? incomes : expenses) || [])
               .filter((i) => i.category === editingCategory.category.name).length
           }
           itemLabel={editingCategory.kind === 'ingresos' ? 'ingreso' : 'gasto'}
