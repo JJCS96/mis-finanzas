@@ -9,7 +9,7 @@ function optionsFor(kind, custom) {
   return [...fixed.map((c) => ({ id: c.id, label: c.label })), ...custom.map((c) => ({ id: c.name, label: c.name }))]
 }
 
-function labelFor(kind, category, custom) {
+function labelFor(kind, category) {
   return resolveCategoryLabel(category, kind === 'ingreso' ? INCOME_CATEGORIES : CATEGORIES)
 }
 

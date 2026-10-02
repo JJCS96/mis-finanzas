@@ -7,7 +7,7 @@ import { useBudget } from './hooks/useBudget'
 import { useTheme } from './hooks/useTheme'
 import { useRecurring } from './hooks/useRecurring'
 import { useToday } from './hooks/useToday'
-import { groupByDate, monthKey, totalOf } from './utils/dates'
+import { monthKey, totalOf } from './utils/dates'
 import { pendingRecurringMonths } from './utils/recurring'
 import pkg from '../package.json'
 import LoginScreen from './components/LoginScreen'
@@ -130,23 +130,15 @@ export default function App() {
   const user = auth.user
   const mKey = monthKey(today)
 
-  const groups = groupByDate(expenses || [])
-  const todayTotal = totalOf(groups[today] || [])
   const monthExpenses = (expenses || []).filter((e) => (e.date || '').startsWith(mKey))
   const monthTotal = totalOf(monthExpenses)
   const spentByCategory = {}
   for (const e of monthExpenses) {
     spentByCategory[e.category] = (spentByCategory[e.category] || 0) + (Number(e.amount) || 0)
   }
-  const pastGroups = { ...groups }
-  delete pastGroups[today]
 
-  const incomeGroups = groupByDate(incomes || [])
-  const todayIncomeTotal = totalOf(incomeGroups[today] || [])
   const monthIncomes = (incomes || []).filter((i) => (i.date || '').startsWith(mKey))
   const monthIncomeTotal = totalOf(monthIncomes)
-  const incomePastGroups = { ...incomeGroups }
-  delete incomePastGroups[today]
 
   const todayMovements = movements.filter((m) => m.date === today)
 

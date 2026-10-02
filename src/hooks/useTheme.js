@@ -6,7 +6,7 @@ function getInitialTheme() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
     if (stored === 'dark' || stored === 'light') return stored
-  } catch (e) {
+  } catch {
     /* localStorage no disponible */
   }
   if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
@@ -27,7 +27,7 @@ export function useTheme() {
     }
     try {
       localStorage.setItem(STORAGE_KEY, theme)
-    } catch (e) {
+    } catch {
       /* ignore */
     }
   }, [theme])

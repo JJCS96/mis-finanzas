@@ -2,16 +2,12 @@ import { CATEGORIES, resolveCategoryIcon, resolveCategoryLabel } from '../hooks/
 import { formatMoney } from '../utils/money'
 import { CategoryIcon, RepeatIcon, TrashIcon } from './icons'
 
-function getTone(type) {
-  return type === 'income' ? 'ingreso' : 'gasto'
-}
-
 function getAmountSign(amount, type) {
   const isIncome = type === 'income'
   return isIncome ? `+ ${formatMoney(Number(amount) || 0)}` : `- ${formatMoney(Number(amount) || 0)}`
 }
 
-export function ExpenseRow({ expense, onDelete, customCategories = [], fixedCategories = CATEGORIES, tone: rowTone = 'gasto' }) {
+export function ExpenseRow({ expense, onDelete, customCategories = [], fixedCategories = CATEGORIES }) {
   const icon = resolveCategoryIcon(expense.category, customCategories, fixedCategories) || 'otros'
   const tone = expense.type === 'income' ? 'ingreso' : 'gasto'
   return (

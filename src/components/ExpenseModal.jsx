@@ -6,7 +6,7 @@ import LoadingOverlay from './LoadingOverlay'
 
 const CREATE_SENTINEL = '__custom__'
 
-function NumPad({ value, onKey }) {
+function NumPad({ onKey }) {
   const keys = [
     ['1', '2', '3'],
     ['4', '5', '6'],
