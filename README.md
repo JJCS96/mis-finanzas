@@ -12,6 +12,16 @@ Web app de registro personal de finanzas estilo **recibo térmico**: gastos e in
 - **Análisis** de gastos por categoría.
 - **Deshacer** al eliminar un movimiento, **modo oscuro** y sincronización en tiempo real entre dispositivos.
 
+## Capturas
+
+| Inicio y presupuesto | Registrar un movimiento | Balance actualizado |
+| :---: | :---: | :---: |
+| <img src="docs/capturas/inicio-presupuesto.png" alt="Pantalla principal con balance y presupuesto" width="280"> | <img src="docs/capturas/registrar-movimiento.png" alt="Teclado para registrar un ingreso" width="240"> | <img src="docs/capturas/balance-movil.png" alt="Balance y movimientos del día en el móvil" width="240"> |
+
+<p align="center">
+  <img src="docs/capturas/login.png" alt="Pantalla de inicio de sesión" width="640">
+</p>
+
 ## Stack
 
 - **React + Vite**
