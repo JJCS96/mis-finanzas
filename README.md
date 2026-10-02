@@ -2,11 +2,22 @@
 
 Web app de registro personal de finanzas estilo **recibo térmico**: gastos e ingresos, presupuesto mensual y balance. React + Vite + Firebase (Auth con Google, Firestore y Hosting). PWA instalable en el teléfono.
 
+## Funcionalidades
+
+- **Gastos e ingresos** con teclado numérico propio, categorías fijas y categorías personalizadas con ícono.
+- **Balance del mes**: ingresos frente a gastos y balance neto.
+- **Presupuesto mensual**: un límite general o por categoría, con barra de progreso y avisos al 90 % y al 100 %.
+- **Movimientos recurrentes** (suscripciones, sueldo…): se generan solos cada mes en el día indicado, incluidos los meses en que no abriste la app, y sin duplicarse aunque la uses en varios dispositivos.
+- **Historial** agrupado por día, con búsqueda y filtros por tipo, categoría, rango de fechas y rango de montos.
+- **Análisis** de gastos por categoría.
+- **Deshacer** al eliminar un movimiento, **modo oscuro** y sincronización en tiempo real entre dispositivos.
+
 ## Stack
 
 - **React + Vite**
 - **Firebase**: Auth (Google Sign-In), Firestore, Hosting
-- **PWA**: `manifest.webmanifest` + service worker → se puede instalar desde el navegador móvil
+- **PWA**: `vite-plugin-pwa` (manifest + service worker) → se puede instalar desde el navegador móvil
+- **ESLint** para la calidad del código
 
 ## Ejecutar en local
 
@@ -15,7 +26,14 @@ npm install
 npm run dev
 ```
 
-Abre `http://localhost:5173`. Sin credenciales configuradas la app no podrá autenticarse; completa el paso 1 y 2.
+Abre `http://localhost:5173`. Sin credenciales configuradas la app no podrá autenticarse; completa los pasos 1 y 2.
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Build de producción en `dist/` |
+| `npm run preview` | Sirve el build localmente |
+| `npm run lint` | Revisa el código con ESLint |
 
 ## 1. Crear el proyecto en Firebase Console
 
@@ -46,21 +64,14 @@ VITE_FIREBASE_APP_ID=1:123456789:web:abc123
 
 ## 3. Reglas de seguridad de Firestore
 
-Las reglas están en `firestore.rules`. Cada usuario solo puede leer/escribir sus propios documentos (`users/{uid}/expenses/**`):
+Las reglas están en [`firestore.rules`](firestore.rules):
 
-```js
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-    }
-    match /users/{uid}/expenses/{expenseId} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-    }
-  }
-}
-```
+- Cada usuario solo puede leer y escribir sus propios documentos (`users/{uid}/**`).
+- **Gastos e ingresos**: `amount` numérico y no negativo, `category` de texto y `date` con formato `YYYY-MM-DD`.
+- **Categorías**: `name` e `icon` de texto.
+- **Recurrentes**: `kind` (`gasto` o `ingreso`), `amount` positivo, `dayOfMonth` entre 1 y 31 y `lastGenerated` con formato `YYYY-MM`.
+
+Se publican con `firebase deploy --only firestore:rules`.
 
 ## 4. Desplegar
 
@@ -86,28 +97,46 @@ La app queda en `https://tu-proyecto.web.app`. Ábrela en el móvil y usa *Añad
 
 Colecciones por usuario:
 
-- `users/{uid}/expenses/{expenseId}`
-- `users/{uid}/incomes/{incomeId}`
-- `users/{uid}/categories/{categoryId}` y `users/{uid}/incomeCategories/{categoryId}`
-- `users/{uid}/budget/current`
+| Colección | Contenido |
+| --- | --- |
+| `users/{uid}/expenses/{id}` | Gastos |
+| `users/{uid}/incomes/{id}` | Ingresos |
+| `users/{uid}/categories/{id}` | Categorías personalizadas de gastos (`name`, `icon`) |
+| `users/{uid}/incomeCategories/{id}` | Categorías personalizadas de ingresos |
+| `users/{uid}/recurring/{id}` | Movimientos recurrentes (`kind`, `amount`, `category`, `dayOfMonth`, `lastGenerated`) |
+| `users/{uid}/budget/current` | Presupuesto: modo `general` (un límite) o `category` (límite por categoría) |
+
+Campos de un gasto o ingreso:
 
 | Campo | Tipo | Ejemplo |
 | --- | --- | --- |
 | `amount` | number | `5.00` |
-| `category` | string | `comida` (comida, transporte, ocio, compras, servicios, salud, otros) |
+| `category` | string | `comida`, o el nombre de una categoría personalizada |
 | `date` | string `YYYY-MM-DD` | `2026-08-16` |
 | `createdAt` | timestamp | server timestamp |
+| `recurringId`, `recurringMonth` | string (opcional) | Solo en movimientos generados por un recurrente |
+
+Los movimientos generados por un recurrente usan el id `rec-{idRecurrente}-{YYYY-MM}`. Así, si dos dispositivos intentan generarlo a la vez, la transacción encuentra el documento y no lo duplica.
 
 ## Estructura
 
 ```
 mis-gastos/
 ├─ firebase.json / firestore.rules / firestore.indexes.json
+├─ eslint.config.js / vite.config.js
 ├─ .env.example
-├─ public/          # manifest.webmanifest, sw.js, icons/
+├─ public/icons/            # íconos de la PWA
 └─ src/
-   ├─ firebase.js           # init SDK + auth
-   ├─ hooks/useExpenses.js  # onSnapshot en tiempo real + add/delete
-   ├─ components/           # Login, CategoryGrid, ExpenseModal(teclado), DailyTicket, HistoryAccordion, icons
+   ├─ firebase.js           # inicialización del SDK y login con Google
+   ├─ App.jsx               # estado de la app, totales del mes y generación de recurrentes
+   ├─ hooks/                # useExpenses, useIncomes, useCategories, useBudget,
+   │                        # useRecurring, useTheme, useToday (fecha que cambia a medianoche)
+   ├─ components/           # BalanceCard, BudgetSummary, ExpenseModal (teclado), HistoryAccordion,
+   │                        # DailyTicket, AnalyticsPanel, RecurringModal, BudgetModal…
+   ├─ utils/                # fechas, formato de dinero y cálculo de meses pendientes de recurrentes
    └─ styles/global.css     # estética recibo térmico
 ```
+
+## Autor
+
+Jhonier Corozo Silva ([@JJCS96](https://github.com/JJCS96))
