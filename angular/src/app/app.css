@@ -1,0 +1,9 @@
+.app-version {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-soft);
+  font-weight: 900;
+  color: black;
+  padding: 24px 0;
+}

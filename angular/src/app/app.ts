@@ -26,12 +26,14 @@ import { SignOutModal } from './components/sign-out-modal';
 import { RecurringService } from './services/recurring.service';
 import type { Category } from './models';
 import { CATEGORIES, INCOME_CATEGORIES } from './utils/categories';
+import { APP_VERSION } from './version';
 
 @Component({
   selector: 'app-root',
   imports: [Icon, LoginScreen, BalanceCard, BudgetSummary, DailyMovements, CategoryGrid, ExpenseModal, Toast, HistoryFilters, HistoryAccordion,
     AnalyticsPanel, RecurringModal, BudgetModal, CategoryEditorModal, SignOutModal],
   templateUrl: './app.html',
+  styleUrl: './app.css'    
 })
 export class App {
   private readonly firebase = inject(FirebaseService);
@@ -47,6 +49,8 @@ export class App {
   protected readonly user = this.firebase.user;
   protected readonly theme = this.themeService.theme;
   protected readonly today = inject(TodayService).today;
+
+  protected readonly version = APP_VERSION;
 
   // Datos (equivalen a lo que devolvían los hooks)
   private readonly expenses = this.expensesService.expenses;
