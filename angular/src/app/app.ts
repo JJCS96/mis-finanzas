@@ -18,11 +18,19 @@ import { CREATE_SENTINEL, ExpenseModal } from './components/expense-modal';
 import { Toast } from './components/toast';
 import { EMPTY_FILTERS, Filters, HistoryFilters } from './components/history-filters';
 import { HistoryAccordion } from './components/history-accordion';
+import { AnalyticsPanel } from './components/analytics-panel';
+import { RecurringModal } from './components/recurring-modal';
+import { BudgetModal } from './components/budget-modal';
+import { CategoryEditorModal } from './components/category-editor-modal';
+import { SignOutModal } from './components/sign-out-modal';
+import { RecurringService } from './services/recurring.service';
+import type { Category } from './models';
 import { CATEGORIES, INCOME_CATEGORIES } from './utils/categories';
 
 @Component({
   selector: 'app-root',
-  imports: [Icon, LoginScreen, BalanceCard, BudgetSummary, DailyMovements, CategoryGrid, ExpenseModal, Toast, HistoryFilters, HistoryAccordion],
+  imports: [Icon, LoginScreen, BalanceCard, BudgetSummary, DailyMovements, CategoryGrid, ExpenseModal, Toast, HistoryFilters, HistoryAccordion,
+    AnalyticsPanel, RecurringModal, BudgetModal, CategoryEditorModal, SignOutModal],
   templateUrl: './app.html',
 })
 export class App {
@@ -32,6 +40,8 @@ export class App {
   private readonly incomesService = inject(IncomesService);
   private readonly categoriesService = inject(CategoriesService);
   private readonly budgetService = inject(BudgetService);
+  // Al inyectarlo arranca la generación automática de recurrentes (ver RecurringService)
+  private readonly recurringService = inject(RecurringService);
 
   protected readonly ready = this.firebase.ready;
   protected readonly user = this.firebase.user;
@@ -54,6 +64,13 @@ export class App {
   protected readonly filtering = computed(() => this.filtersOpen() || this.hasFilters());
   protected readonly focused = computed(() => this.analyticsOpen() || this.filtering());
   protected readonly hideMain = this.focused;
+  protected readonly expensesList = computed(() => this.expenses() || []);
+  protected readonly budgetOpen = signal(false);
+  protected readonly recurringOpen = signal(false);
+  protected readonly signOutOpen = signal(false);
+  protected readonly editingCategory = signal<{ category: Category; kind: 'gastos' | 'ingresos' } | null>(null);
+  // Barra "Deshacer": se guarda qué se borró para poder restaurarlo
+  protected readonly undo = signal<{ kind: MovementType; id: string; data: Omit<Movement, 'id' | 'type'> } | null>(null);
   protected readonly initial = computed(() => (this.user()?.displayName || 'U')[0]);
 
   // ---- Valores derivados: en React se recalculaban en cada render; aquí son computed() ----
@@ -101,6 +118,13 @@ export class App {
       const id = setTimeout(() => this.toast.set(null), 1600);
       onCleanup(() => clearTimeout(id));
     });
+    // La barra de deshacer se oculta a los 4.5 s. Cada nuevo borrado crea un objeto nuevo,
+    // así el efecto se reinicia y el contador vuelve a empezar (como el clearTimeout de React).
+    effect((onCleanup) => {
+      if (!this.undo()) return;
+      const id = setTimeout(() => this.undo.set(null), 4500);
+      onCleanup(() => clearTimeout(id));
+    });
   }
 
   protected showToast(t: { type: 'success' | 'error'; message: string }): void {
@@ -142,14 +166,59 @@ export class App {
     this.analyticsOpen.set(false);
   }
 
-  // Eliminar movimiento (el "Deshacer" llega en el paso 5)
   protected async deleteMovement(e: { id: string; type: MovementType }): Promise<void> {
+    const isExpense = e.type === 'expense';
+    const item = (isExpense ? this.expenses() : this.incomes())?.find((x) => x.id === e.id);
     try {
-      if (e.type === 'expense') await this.expensesService.removeExpense(e.id);
+      if (isExpense) await this.expensesService.removeExpense(e.id);
       else await this.incomesService.removeIncome(e.id);
+      if (item) {
+        const { id: _id, ...data } = item;
+        this.undo.set({ kind: e.type, id: e.id, data });
+      }
     } catch (err) {
       console.error(err);
     }
+  }
+
+  protected async undoDelete(): Promise<void> {
+    const u = this.undo();
+    if (!u) return;
+    try {
+      if (u.kind === 'expense') await this.expensesService.restoreExpense(u.id, u.data);
+      else await this.incomesService.restoreIncome(u.id, u.data);
+      this.undo.set(null);
+      this.showToast({ type: 'success', message: 'Restaurado ✓' });
+    } catch (err) {
+      console.error(err);
+      this.undo.set(null);
+    }
+  }
+
+  protected async confirmSignOut(): Promise<void> {
+    try {
+      await this.firebase.signOutUser();
+    } catch (err) {
+      console.error(err);
+    }
+    this.signOutOpen.set(false);
+  }
+
+  protected budgetSaved(): void {
+    this.budgetOpen.set(false);
+    this.showToast({ type: 'success', message: 'Presupuesto guardado ✓' });
+  }
+
+  // El lápiz de una categoría cierra el flujo de nuevo movimiento y abre el editor
+  protected editCategoryOf(c: Category): void {
+    const kind = this.newMovementType() === 'gasto' ? 'gastos' : 'ingresos';
+    this.newMovementType.set(null);
+    this.editingCategory.set({ category: c, kind });
+  }
+
+  protected categoryEdited(msg: string): void {
+    this.editingCategory.set(null);
+    this.showToast({ type: 'success', message: msg });
   }
 }
 

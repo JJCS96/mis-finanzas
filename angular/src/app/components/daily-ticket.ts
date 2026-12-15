@@ -1,6 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import type { Category, FixedCategory, Movement, MovementType } from '../models';
-import { CATEGORIES, resolveCategoryIcon, resolveCategoryLabel } from '../utils/categories';
+import { CATEGORIES, INCOME_CATEGORIES, resolveCategoryIcon, resolveCategoryLabel } from '../utils/categories';
 import { formatMoney } from '../utils/money';
 import { Icon } from './icon';
 
@@ -31,13 +31,19 @@ export class ExpenseRow {
   readonly expense = input.required<Movement>();
   readonly customCategories = input<Category[]>([]);
   readonly fixedCategories = input<FixedCategory[]>(CATEGORIES);
+  readonly incomeCustomCategories = input<Category[]>([]);
   readonly delete = output<{ id: string; type: MovementType }>();
 
   protected readonly money = formatMoney;
-  protected readonly icon = computed(
-    () => resolveCategoryIcon(this.expense().category, this.customCategories(), this.fixedCategories()) || 'otros',
+  // Cada fila usa las categorías de su tipo: los ingresos no se resuelven con las de gastos
+  private readonly fixed = computed(() => (this.expense().type === 'income' ? INCOME_CATEGORIES : this.fixedCategories()));
+  private readonly custom = computed(() =>
+    this.expense().type === 'income' ? this.incomeCustomCategories() : this.customCategories(),
   );
-  protected readonly label = computed(() => resolveCategoryLabel(this.expense().category, this.fixedCategories()));
+  protected readonly icon = computed(
+    () => resolveCategoryIcon(this.expense().category, this.custom(), this.fixed()) || 'otros',
+  );
+  protected readonly label = computed(() => resolveCategoryLabel(this.expense().category, this.fixed()));
   protected readonly tone = computed(() => (this.expense().type === 'income' ? 'ingreso' : 'gasto'));
   protected readonly sign = computed(() => (this.expense().type === 'income' ? '+' : '-'));
 }
@@ -64,6 +70,7 @@ export class ExpenseRow {
               [expense]="e"
               [customCategories]="customCategories()"
               [fixedCategories]="fixedCategories()"
+              [incomeCustomCategories]="incomeCustomCategories()"
               (delete)="delete.emit($event)"
             ></li>
           }
@@ -82,6 +89,7 @@ export class DailyTicket {
   readonly expenses = input.required<Movement[]>();
   readonly customCategories = input<Category[]>([]);
   readonly fixedCategories = input<FixedCategory[]>(CATEGORIES);
+  readonly incomeCustomCategories = input<Category[]>([]);
   readonly emptyText = input('Sin gastos registrados hoy.');
   readonly tone = input<'gasto' | 'ingreso'>('gasto');
   readonly delete = output<{ id: string; type: MovementType }>();

@@ -50,3 +50,14 @@ export interface AppError {
   message: string;
   link: string | null;
 }
+
+// Movimiento recurrente: users/{uid}/recurring
+export interface Recurring {
+  id: string;
+  kind: 'gasto' | 'ingreso';
+  category: string;
+  amount: number;
+  dayOfMonth: number;
+  lastGenerated?: string; // YYYY-MM
+  createdAt?: Timestamp | null;
+}

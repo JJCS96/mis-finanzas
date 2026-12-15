@@ -17,7 +17,7 @@ import type { Filters } from './history-filters';
           <span class="history-label">
             VER HISTORIAL COMPLETO
             <span class="history-meta">
-              {{ all().length }} {{ all().length === 1 ? 'día' : 'días' }} · {{ money(totalAll()) }}
+              {{ all().length }} {{ all().length === 1 ? 'movimiento' : 'movimientos' }} · {{ money(totalAll()) }}
             </span>
           </span>
           <app-icon name="chevron" [size]="18" [open]="open()" />
@@ -43,6 +43,7 @@ import type { Filters } from './history-filters';
                 [expenses]="groups()[d]"
                 [customCategories]="customCategories()"
                 [fixedCategories]="fixedCategories()"
+                [incomeCustomCategories]="incomeCustomCategories()"
                 [emptyText]="ticketEmptyText()"
                 [tone]="tone()"
                 (delete)="delete.emit($event)"
@@ -58,6 +59,7 @@ export class HistoryAccordion {
   readonly movements = input<Movement[]>([]);
   readonly customCategories = input<Category[]>([]);
   readonly fixedCategories = input<FixedCategory[]>(CATEGORIES);
+  readonly incomeCustomCategories = input<Category[]>([]);
   readonly filters = input.required<Filters>();
   readonly forceOpen = input(false);
   readonly emptyText = input('Aún no hay gastos anteriores.');

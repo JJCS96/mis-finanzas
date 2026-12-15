@@ -52,11 +52,10 @@
         } @else {
           <span class="avatar avatar-fallback">{{ initial() }}</span>
         }
-        <!-- Sin acción todavía: se conecta en el paso 5 -->
-        <button class="btn-icon" aria-label="Cerrar sesión">
+        <button class="btn-icon" (click)="signOutOpen.set(true)" aria-label="Cerrar sesión">
           <app-icon name="sign-out" [size]="18" />
         </button>
-        <button class="btn-icon" aria-label="Movimientos recurrentes" title="Movimientos recurrentes">
+        <button class="btn-icon" (click)="recurringOpen.set(true)" aria-label="Movimientos recurrentes" title="Movimientos recurrentes">
           <app-icon name="repeat" [size]="18" />
         </button>
       </div>
@@ -88,6 +87,8 @@
             [customCategories]="type === 'gasto' ? categories() : incomeCategories()"
             (select)="openMovementModal($event)"
             (custom)="openCustomCategory()"
+            [editable]="true"
+            (edit)="editCategoryOf($event)"
           />
           <button class="btn btn-cancel flow-back" (click)="newMovementType.set('choose')">Volver</button>
         }
@@ -109,6 +110,10 @@
       </div>
     }
 
+    @if (analyticsOpen()) {
+      <app-analytics-panel [expenses]="expensesList()" [customCategories]="categories()" (close)="analyticsOpen.set(false)" />
+    }
+
     @if (appError(); as err) {
       <div class="app-error">
         <p>{{ err.message }}</p>
@@ -123,6 +128,7 @@
           [spentByCategory]="spentByCategory()"
           [budget]="budget()"
           [customCategories]="categories()"
+          (config)="budgetOpen.set(true)"
         />
         <app-daily-movements
           [movements]="todayMovements()"
@@ -135,6 +141,7 @@
         [movements]="movements()"
         [customCategories]="categories()"
         [fixedCategories]="fixedExpense"
+        [incomeCustomCategories]="incomeCategories()"
         [filters]="filters()"
         [forceOpen]="filtering()"
         (delete)="deleteMovement($event)"
@@ -151,8 +158,37 @@
       />
     }
 
+    @if (recurringOpen()) {
+      <app-recurring-modal [expenseCustom]="categories()" [incomeCustom]="incomeCategories()" (close)="recurringOpen.set(false)" />
+    }
+
+    @if (budgetOpen()) {
+      <app-budget-modal [budget]="budget()" [customCategories]="categories()" (close)="budgetOpen.set(false)" (saved)="budgetSaved()" />
+    }
+
+    @if (editingCategory(); as ec) {
+      <app-category-editor-modal
+        [category]="ec.category"
+        [kind]="ec.kind"
+        (close)="editingCategory.set(null)"
+        (saved)="categoryEdited('Categoría actualizada ✓')"
+        (deleted)="categoryEdited('Categoría eliminada ✓')"
+      />
+    }
+
     @if (toast(); as t) {
       <app-toast [type]="t.type" [message]="t.message" />
+    }
+
+    @if (undo()) {
+      <div class="undo-bar" role="status">
+        <span class="undo-msg">Eliminado</span>
+        <button class="undo-btn" (click)="undoDelete()">Deshacer</button>
+      </div>
+    }
+
+    @if (signOutOpen()) {
+      <app-sign-out-modal (close)="signOutOpen.set(false)" (confirm)="confirmSignOut()" />
     }
   </div>
 }
