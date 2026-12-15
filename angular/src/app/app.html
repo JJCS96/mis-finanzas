@@ -63,7 +63,96 @@
     </header>
 
     <div class="new-movement">
-      <button class="btn-large">+ Nuevo movimiento</button>
+      <button class="btn-large" (click)="newMovementType.set('choose')">+ Nuevo movimiento</button>
     </div>
+
+    @if (newMovementType(); as type) {
+      <div class="flow-panel">
+        <button type="button" class="flow-close" (click)="newMovementType.set(null)" aria-label="Cerrar">✕</button>
+        @if (type === 'choose') {
+          <div class="modal-head">
+            <span class="cat-icon"><app-icon name="plus" [size]="20" /></span>
+            <span class="modal-title">NUEVO MOVIMIENTO</span>
+          </div>
+          <div class="flow-choices">
+            <button class="flow-btn flow-btn-gasto" (click)="newMovementType.set('gasto')">Gasto</button>
+            <button class="flow-btn flow-btn-ingreso" (click)="newMovementType.set('ingreso')">Ingreso</button>
+          </div>
+        } @else {
+          <div class="modal-head">
+            <span class="cat-icon"><app-icon name="receipt" [size]="20" /></span>
+            <span class="modal-title">{{ type === 'gasto' ? 'NUEVO GASTO' : 'NUEVO INGRESO' }}</span>
+          </div>
+          <app-category-grid
+            [fixedCategories]="type === 'gasto' ? fixedExpense : fixedIncome"
+            [customCategories]="type === 'gasto' ? categories() : incomeCategories()"
+            (select)="openMovementModal($event)"
+            (custom)="openCustomCategory()"
+          />
+          <button class="btn btn-cancel flow-back" (click)="newMovementType.set('choose')">Volver</button>
+        }
+      </div>
+    }
+
+    @if (filtersOpen()) {
+      <div class="filter-panel">
+        <app-history-filters
+          [filters]="filters()"
+          (filtersChange)="filters.set($event)"
+          (clear)="clearFilters()"
+          (close)="filtersOpen.set(false)"
+          [customCategories]="categories()"
+          [fixedCategories]="fixedExpense"
+          [incomeCustom]="incomeCategories()"
+          [incomeFixed]="fixedIncome"
+        />
+      </div>
+    }
+
+    @if (appError(); as err) {
+      <div class="app-error">
+        <p>{{ err.message }}</p>
+      </div>
+    }
+
+    <main class="app-main">
+      @if (!hideMain()) {
+        <app-balance-card [monthIncomes]="monthIncomeTotal()" [monthExpenses]="monthTotal()" />
+        <app-budget-summary
+          [monthTotal]="monthTotal()"
+          [spentByCategory]="spentByCategory()"
+          [budget]="budget()"
+          [customCategories]="categories()"
+        />
+        <app-daily-movements
+          [movements]="todayMovements()"
+          [customExpenseCategories]="categories()"
+          [customIncomeCategories]="incomeCategories()"
+          (delete)="deleteMovement($event)"
+        />
+      }
+      <app-history-accordion
+        [movements]="movements()"
+        [customCategories]="categories()"
+        [fixedCategories]="fixedExpense"
+        [filters]="filters()"
+        [forceOpen]="filtering()"
+        (delete)="deleteMovement($event)"
+      />
+    </main>
+    @if (modal(); as m) {
+      <app-expense-modal
+        [category]="m.category"
+        [itemKind]="m.kind"
+        [customCategories]="m.kind === 'gasto' ? categories() : incomeCategories()"
+        [fixedCategories]="m.kind === 'gasto' ? fixedExpense : fixedIncome"
+        (close)="modal.set(null)"
+        (toast)="showToast($event)"
+      />
+    }
+
+    @if (toast(); as t) {
+      <app-toast [type]="t.type" [message]="t.message" />
+    }
   </div>
 }
