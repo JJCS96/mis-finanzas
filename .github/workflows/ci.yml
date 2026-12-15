@@ -2,12 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, migracion-angular]
   pull_request:
 
 jobs:
   build:
-    name: Lint y build
+    name: Lint y build (React)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,4 +19,45 @@ jobs:
 
       - run: npm ci
       - run: npm run lint
+      - run: npm run build
+
+  angular:
+    name: Build (Angular)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: angular
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: angular/package-lock.json
+
+      # environment.ts no está en el repo (.gitignore): se genera con los secrets de GitHub
+      - name: Generar environment.ts
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_AUTH_DOMAIN: ${{ secrets.FIREBASE_AUTH_DOMAIN }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+        run: |
+          cat > src/environments/environment.ts <<EOF
+          export const environment = {
+            firebase: {
+              apiKey: '${FIREBASE_API_KEY}',
+              authDomain: '${FIREBASE_AUTH_DOMAIN}',
+              projectId: '${FIREBASE_PROJECT_ID}',
+              storageBucket: '${FIREBASE_STORAGE_BUCKET}',
+              messagingSenderId: '${FIREBASE_MESSAGING_SENDER_ID}',
+              appId: '${FIREBASE_APP_ID}',
+            },
+          };
+          EOF
+
+      - run: npm ci
       - run: npm run build
