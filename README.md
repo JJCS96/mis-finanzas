@@ -14,14 +14,12 @@ Web app de registro personal de finanzas: gastos e ingresos, presupuesto mensual
 
 ## Capturas
 
-> Estas capturas son del diseño anterior; se actualizarán con el diseño nuevo.
-
-| Inicio y presupuesto | Registrar un movimiento | Balance actualizado |
-| :---: | :---: | :---: |
-| <img src="docs/capturas/inicio-presupuesto.png" alt="Pantalla principal con balance y presupuesto" width="280"> | <img src="docs/capturas/registrar-movimiento.png" alt="Teclado para registrar un ingreso" width="240"> | <img src="docs/capturas/balance-movil.png" alt="Balance y movimientos del día en el móvil" width="240"> |
+| Inicio (claro) | Inicio (oscuro) | Registrar | Historial |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/capturas/inicio-claro.png" alt="Pantalla de inicio en modo claro con balance, presupuesto y movimientos del día" width="220"> | <img src="docs/capturas/inicio-oscuro.png" alt="Pantalla de inicio en modo oscuro Nocturno con balance y presupuesto" width="220"> | <img src="docs/capturas/registrar.png" alt="Pantalla para registrar un movimiento con categorías, monto y teclado numérico" width="220"> | <img src="docs/capturas/historial.png" alt="Historial de movimientos con búsqueda, filtros y tarjetas por día" width="220"> |
 
 <p align="center">
-  <img src="docs/capturas/login.png" alt="Pantalla de inicio de sesión" width="640">
+  <img src="docs/capturas/login.png" alt="Pantalla de inicio de sesión con Google" width="220">
 </p>
 
 ## Stack
