@@ -15,7 +15,7 @@ import { Icon } from './icon';
       <div class="modal" (click)="$event.stopPropagation()">
         <div class="modal-head">
           <span class="cat-icon"><app-icon name="repeat" [size]="18" /></span>
-          <span class="modal-title">RECURRENTES</span>
+          <span class="modal-title">Movimientos fijos</span>
         </div>
 
         <div class="modal-scroll">
@@ -25,15 +25,15 @@ import { Icon } from './icon';
           </p>
 
           @if (sorted().length === 0) {
-            <p class="ticket-empty">No tienes recurrencias todavía.</p>
+            <p class="card-empty">No tienes recurrencias todavía.</p>
           } @else {
             <ul class="recurring-list">
               @for (item of sorted(); track item.id) {
                 <li class="recurring-item">
                   @if (item.id === editingId()) {
                     <div class="recurring-edit">
-                      <label class="custom-field">
-                        <span class="date-label">CATEGORÍA</span>
+                      <label class="field">
+                        <span class="field-label">Categoría</span>
                         <select [ngModel]="editCategory()" (ngModelChange)="editCategory.set($event)">
                           @for (o of optionsFor(item); track o.id) {
                             <option [value]="o.id">{{ o.label }}</option>
@@ -41,36 +41,36 @@ import { Icon } from './icon';
                         </select>
                       </label>
                       <div class="recurring-edit-grid">
-                        <label class="custom-field">
-                          <span class="date-label">MONTO</span>
+                        <label class="field">
+                          <span class="field-label">Monto</span>
                           <input type="number" inputmode="decimal" min="0" step="0.01"
                             [ngModel]="editAmount()" (ngModelChange)="editAmount.set(text($event))" />
                         </label>
-                        <label class="custom-field">
-                          <span class="date-label">DÍA</span>
+                        <label class="field">
+                          <span class="field-label">Día</span>
                           <input type="number" inputmode="numeric" min="1" max="31"
                             [ngModel]="editDay()" (ngModelChange)="editDay.set(text($event))" />
                         </label>
                       </div>
                       <div class="recurring-edit-actions">
-                        <button class="btn btn-cancel" (click)="editingId.set(null)">Cancelar</button>
-                        <button class="btn btn-confirm" (click)="saveEdit(item)" [disabled]="!editValid()">Guardar</button>
+                        <button type="button" class="btn btn-cancel" (click)="editingId.set(null)">Cancelar</button>
+                        <button type="button" class="btn btn-confirm" (click)="saveEdit(item)" [disabled]="!editValid()">Guardar</button>
                       </div>
                     </div>
                   } @else {
                     <span class="row-cat-icon recurring-kind" [class.recurring-kind-ingreso]="item.kind === 'ingreso'">
-                      <app-icon [name]="iconFor(item)" [size]="15" />
+                      <app-icon [name]="iconFor(item)" [size]="20" />
                     </span>
                     <div class="recurring-meta">
                       <span class="row-cat">{{ labelFor(item) }}</span>
                       <span class="recurring-day">Día {{ item.dayOfMonth || '—' }} · {{ item.kind === 'ingreso' ? 'Ingreso' : 'Gasto' }}</span>
                     </div>
                     <span [class]="'recurring-amount recurring-amount-' + item.kind">{{ money(+item.amount || 0) }}</span>
-                    <button class="row-delete" (click)="startEdit(item)" [attr.aria-label]="'Editar ' + labelFor(item)">
-                      <app-icon name="pencil" [size]="15" />
+                    <button type="button" class="icon-btn" (click)="startEdit(item)" [attr.aria-label]="'Editar ' + labelFor(item)">
+                      <app-icon name="pencil" [size]="18" />
                     </button>
-                    <button class="row-delete" (click)="remove(item.id)" [attr.aria-label]="'Eliminar ' + labelFor(item)">
-                      <app-icon name="trash" [size]="15" />
+                    <button type="button" class="icon-btn icon-btn-danger" (click)="remove(item.id)" [attr.aria-label]="'Eliminar ' + labelFor(item)">
+                      <app-icon name="trash" [size]="18" />
                     </button>
                   }
                 </li>
@@ -80,7 +80,7 @@ import { Icon } from './icon';
         </div>
 
         <div class="modal-actions">
-          <button class="btn btn-confirm" (click)="close.emit()">Cerrar</button>
+          <button type="button" class="btn btn-confirm" (click)="close.emit()">Cerrar</button>
         </div>
       </div>
     </div>

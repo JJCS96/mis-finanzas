@@ -14,18 +14,18 @@ import { Icon } from './icon';
       <div class="modal" (click)="$event.stopPropagation()">
         <div class="modal-head">
           <span class="cat-icon"><app-icon name="pencil" [size]="20" /></span>
-          <span class="modal-title">PRESUPUESTO DEL MES</span>
+          <span class="modal-title">Presupuesto del mes</span>
         </div>
 
         <div class="modal-scroll">
-          <div class="budget-modes">
-            <button type="button" class="budget-mode-btn" [class.budget-mode-btn-active]="mode() === 'general'" (click)="mode.set('general')">GENERAL</button>
-            <button type="button" class="budget-mode-btn" [class.budget-mode-btn-active]="mode() === 'category'" (click)="mode.set('category')">POR CATEGORÍA</button>
+          <div class="seg budget-modes" role="group" aria-label="Tipo de presupuesto">
+            <button type="button" class="seg-btn" [class.active]="mode() === 'general'" [attr.aria-pressed]="mode() === 'general'" (click)="mode.set('general')">General</button>
+            <button type="button" class="seg-btn" [class.active]="mode() === 'category'" [attr.aria-pressed]="mode() === 'category'" (click)="mode.set('category')">Por categoría</button>
           </div>
 
           @if (mode() === 'general') {
-            <label class="custom-field">
-              <span class="date-label">MONTO MÁXIMO</span>
+            <label class="field">
+              <span class="field-label">Monto máximo</span>
               <input #generalInput type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"
                 [ngModel]="general()" (ngModelChange)="general.set(text($event))" />
             </label>
@@ -33,7 +33,7 @@ import { Icon } from './icon';
             <div class="budget-cats">
               @for (r of rows(); track r.key) {
                 <label class="budget-cat-row">
-                  <span class="row-cat-icon"><app-icon [name]="r.icon" [size]="15" /></span>
+                  <span class="row-cat-icon"><app-icon [name]="r.icon" [size]="18" /></span>
                   <span class="row-cat">{{ r.label }}</span>
                   <input type="number" inputmode="decimal" min="0" step="0.01" placeholder="$0"
                     [ngModel]="amounts()[r.key] || ''" (ngModelChange)="setAmount(r.key, $event)" />
@@ -50,8 +50,8 @@ import { Icon } from './icon';
         </div>
 
         <div class="modal-actions">
-          <button class="btn btn-cancel" (click)="close.emit()">Cancelar</button>
-          <button class="btn btn-confirm" (click)="save()" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar' }}</button>
+          <button type="button" class="btn btn-cancel" (click)="close.emit()">Cancelar</button>
+          <button type="button" class="btn btn-confirm" (click)="save()" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar' }}</button>
         </div>
       </div>
     </div>

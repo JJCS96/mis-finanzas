@@ -34,36 +34,6 @@
       </div>
     </header>
 
-    @if (newMovementType(); as type) {
-      <div class="flow-panel">
-        <button type="button" class="flow-close" (click)="newMovementType.set(null)" aria-label="Cerrar">✕</button>
-        @if (type === 'choose') {
-          <div class="modal-head">
-            <span class="cat-icon"><app-icon name="plus" [size]="20" /></span>
-            <span class="modal-title">NUEVO MOVIMIENTO</span>
-          </div>
-          <div class="flow-choices">
-            <button class="flow-btn flow-btn-gasto" (click)="newMovementType.set('gasto')">Gasto</button>
-            <button class="flow-btn flow-btn-ingreso" (click)="newMovementType.set('ingreso')">Ingreso</button>
-          </div>
-        } @else {
-          <div class="modal-head">
-            <span class="cat-icon"><app-icon name="receipt" [size]="20" /></span>
-            <span class="modal-title">{{ type === 'gasto' ? 'NUEVO GASTO' : 'NUEVO INGRESO' }}</span>
-          </div>
-          <app-category-grid
-            [fixedCategories]="type === 'gasto' ? fixedExpense : fixedIncome"
-            [customCategories]="type === 'gasto' ? categories() : incomeCategories()"
-            (select)="openMovementModal($event)"
-            (custom)="openCustomCategory()"
-            [editable]="true"
-            (edit)="editCategoryOf($event)"
-          />
-          <button class="btn btn-cancel flow-back" (click)="newMovementType.set('choose')">Volver</button>
-        }
-      </div>
-    }
-
     @if (appError(); as err) {
       <div class="app-error">
         <p>{{ err.message }}</p>
@@ -89,44 +59,38 @@
           />
         }
         @case ('historial') {
-          <div class="filter-panel">
-            <app-history-filters
-              [filters]="filters()"
-              (filtersChange)="filters.set($event)"
-              (clear)="clearFilters()"
-              (close)="setView('inicio')"
-              [customCategories]="categories()"
-              [fixedCategories]="fixedExpense"
-              [incomeCustom]="incomeCategories()"
-              [incomeFixed]="fixedIncome"
-            />
-          </div>
-          <app-history-accordion
-            [movements]="movements()"
+          <app-history-filters
+            [filters]="filters()"
+            (filtersChange)="filters.set($event)"
+            (clear)="clearFilters()"
             [customCategories]="categories()"
             [fixedCategories]="fixedExpense"
+            [incomeCustom]="incomeCategories()"
+            [incomeFixed]="fixedIncome"
+          />
+          <app-history-list
+            [movements]="movements()"
+            [customCategories]="categories()"
             [incomeCustomCategories]="incomeCategories()"
             [filters]="filters()"
-            [forceOpen]="true"
             (delete)="deleteMovement($event)"
           />
         }
         @case ('analisis') {
-          <app-analytics-panel [expenses]="expensesList()" [customCategories]="categories()" (close)="setView('inicio')" />
+          <app-analytics-panel [expenses]="expensesList()" [customCategories]="categories()" />
         }
       }
     </main>
 
     <footer class="app-version">v{{ version }}</footer>
 
-    @if (modal(); as m) {
-      <app-expense-modal
-        [category]="m.category"
-        [itemKind]="m.kind"
-        [customCategories]="m.kind === 'gasto' ? categories() : incomeCategories()"
-        [fixedCategories]="m.kind === 'gasto' ? fixedExpense : fixedIncome"
-        (close)="modal.set(null)"
+    @if (newOpen()) {
+      <app-new-movement
+        [customExpense]="categories()"
+        [customIncome]="incomeCategories()"
+        (close)="newOpen.set(false)"
         (toast)="showToast($event)"
+        (editCategory)="editingCategory.set($event)"
       />
     }
 

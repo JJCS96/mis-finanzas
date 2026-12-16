@@ -22,19 +22,19 @@ import { CUSTOM_ICONS, Icon } from './icon';
               <app-icon name="pencil" [size]="20" />
             }
           </span>
-          <span class="modal-title">{{ step() === 'delete' ? 'ELIMINAR CATEGORÍA' : 'EDITAR CATEGORÍA' }}</span>
+          <span class="modal-title">{{ step() === 'delete' ? 'Eliminar categoría' : 'Editar categoría' }}</span>
         </div>
 
         <div class="modal-scroll">
           @if (step() === 'edit') {
             <div class="create-fields">
-              <label class="custom-field">
-                <span class="date-label">NOMBRE</span>
+              <label class="field">
+                <span class="field-label">Nombre</span>
                 <input #nameInput type="text" [(ngModel)]="name" maxlength="24" />
               </label>
 
               <div class="icon-picker">
-                <span class="date-label">ÍCONO</span>
+                <span class="field-label">Ícono</span>
                 <div class="icon-picker-grid">
                   @for (ic of icons; track ic) {
                     <button type="button" class="icon-option" [class.icon-option-selected]="ic === selectedIcon()"
@@ -74,15 +74,15 @@ import { CUSTOM_ICONS, Icon } from './icon';
           <div class="editor-divider"></div>
           <button type="button" class="btn btn-danger editor-delete-btn" (click)="step.set('delete')">Eliminar categoría</button>
           <div class="modal-actions">
-            <button class="btn btn-cancel" (click)="close.emit()">Cancelar</button>
-            <button class="btn btn-confirm" (click)="save()" [disabled]="finalName() === '' || isDuplicate() || saving()">
+            <button type="button" class="btn btn-cancel" (click)="close.emit()">Cancelar</button>
+            <button type="button" class="btn btn-confirm" (click)="save()" [disabled]="finalName() === '' || isDuplicate() || saving()">
               {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
             </button>
           </div>
         } @else {
           <div class="modal-actions">
-            <button class="btn btn-cancel" (click)="step.set('edit')">Volver</button>
-            <button class="btn btn-danger" (click)="remove()" [disabled]="saving()">{{ saving() ? 'Eliminando…' : 'Eliminar categoría' }}</button>
+            <button type="button" class="btn btn-cancel" (click)="step.set('edit')">Volver</button>
+            <button type="button" class="btn btn-danger" (click)="remove()" [disabled]="saving()">{{ saving() ? 'Eliminando…' : 'Eliminar categoría' }}</button>
           </div>
         }
       </div>

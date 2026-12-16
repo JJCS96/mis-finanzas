@@ -5,7 +5,7 @@ import { Component, output } from '@angular/core';
   template: `
     <div class="modal-overlay" (click)="close.emit()">
       <div class="modal" (click)="$event.stopPropagation()">
-        <div class="modal-head"><span class="modal-title">CERRAR SESIÓN</span></div>
+        <div class="modal-head"><span class="modal-title">Cerrar sesión</span></div>
         <p class="modal-confirm-text">¿Seguro que quieres cerrar sesión?</p>
         <div class="modal-actions">
           <button class="btn btn-cancel" (click)="close.emit()">Cancelar</button>

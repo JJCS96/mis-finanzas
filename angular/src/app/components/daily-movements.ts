@@ -1,12 +1,11 @@
 import { Component, computed, input, output } from '@angular/core';
 import type { Category, Movement, MovementType } from '../models';
-import { CATEGORIES, INCOME_CATEGORIES, resolveCategoryIcon, resolveCategoryLabel } from '../utils/categories';
 import { formatSigned } from '../utils/money';
-import { Icon } from './icon';
+import { MovementRow } from './movement-row';
 
 @Component({
   selector: 'app-daily-movements',
-  imports: [Icon],
+  imports: [MovementRow],
   template: `
     <section class="card movements">
       <header class="card-head">
@@ -17,22 +16,13 @@ import { Icon } from './icon';
       @if (movements().length > 0) {
         <ul class="movements-list">
           @for (m of movements(); track m.id) {
-            <li class="movement-item">
-              <span class="movement-icon"><app-icon [name]="icon(m) || 'otros'" [size]="20" /></span>
-              <span class="movement-label">{{ label(m) }}</span>
-              <span class="movement-amount" [class]="m.type === 'income' ? 'amt-pos' : 'amt-neg'">
-                {{ signed(m.type === 'income' ? +m.amount || 0 : -(+m.amount || 0)) }}
-              </span>
-              <button
-                type="button"
-                class="movement-delete"
-                (click)="delete.emit({ id: m.id, type: m.type })"
-                [attr.aria-label]="'Eliminar ' + (m.type === 'income' ? 'ingreso' : 'gasto') + ' ' + label(m)"
-                [attr.title]="'Eliminar ' + (m.type === 'income' ? 'ingreso' : 'gasto') + ' ' + label(m)"
-              >
-                <app-icon name="trash" [size]="18" />
-              </button>
-            </li>
+            <li
+              app-movement-row
+              [movement]="m"
+              [customExpenseCategories]="customExpenseCategories()"
+              [customIncomeCategories]="customIncomeCategories()"
+              (delete)="delete.emit($event)"
+            ></li>
           }
         </ul>
       } @else {
@@ -57,16 +47,5 @@ export class DailyMovements {
       0,
     ),
   );
-
   protected readonly totalClass = computed(() => (this.total() > 0 ? 'amt-pos' : this.total() < 0 ? 'amt-neg' : ''));
-
-  protected icon(m: Movement): string | null {
-    return m.type === 'income'
-      ? resolveCategoryIcon(m.category, this.customIncomeCategories(), INCOME_CATEGORIES)
-      : resolveCategoryIcon(m.category, this.customExpenseCategories(), CATEGORIES);
-  }
-
-  protected label(m: Movement): string {
-    return resolveCategoryLabel(m.category, m.type === 'income' ? INCOME_CATEGORIES : CATEGORIES);
-  }
 }

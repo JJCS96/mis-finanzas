@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import type { Category, Expense } from '../models';
 import { resolveCategoryIcon, resolveCategoryLabel } from '../utils/categories';
 import { toDateStr, totalOf } from '../utils/dates';
@@ -23,17 +23,14 @@ function addDays(dateStr: string, n: number): string {
   selector: 'app-analytics-panel',
   imports: [Icon],
   template: `
-    <div class="analytics-panel">
-      <div class="analytics-head">
-        <span class="analytics-head-title">ANÁLISIS</span>
-        <button type="button" class="history-filters-close" (click)="close.emit()" aria-label="Cerrar análisis">✕</button>
-      </div>
+    <section class="analytics-panel">
+      <h1 class="view-title">Análisis</h1>
 
-      <div class="analytics-block">
-        <h3 class="analytics-title">CATEGORÍA CON MÁS GASTO</h3>
+      <div class="card analytics-block">
+        <h2 class="card-title">Categoría con más gasto</h2>
         @if (top(); as t) {
           <div class="analytics-top">
-            <span class="row-cat-icon"><app-icon [name]="topIcon()" [size]="16" /></span>
+            <span class="movement-icon"><app-icon [name]="topIcon()" [size]="20" /></span>
             <span class="analytics-cat-name">{{ topLabel() }}</span>
             <span class="analytics-amount">{{ money(t.total) }}</span>
           </div>
@@ -43,35 +40,34 @@ function addDays(dateStr: string, n: number): string {
         }
       </div>
 
-      <div class="analytics-block">
-        <h3 class="analytics-title">COMPARATIVA: ESTA SEMANA VS ANTERIOR</h3>
-        <div class="analytics-row"><span>Semana anterior</span><span>{{ money(lastWeek().total) }}</span></div>
-        <div class="analytics-row"><span>Esta semana</span><span>{{ money(thisWeek().total) }}</span></div>
-        <p [class]="'analytics-diff analytics-diff-' + direction()">{{ arrow() }} {{ diffLabel() }} vs la semana anterior</p>
+      <div class="card analytics-block">
+        <h2 class="card-title">Esta semana vs la anterior</h2>
+        <div class="analytics-row"><span>Semana anterior</span><span class="analytics-num">{{ money(lastWeek().total) }}</span></div>
+        <div class="analytics-row"><span>Esta semana</span><span class="analytics-num">{{ money(thisWeek().total) }}</span></div>
+        <p class="analytics-diff" [class]="direction() === 'up' ? 'amt-neg' : direction() === 'down' ? 'amt-pos' : ''">{{ arrow() }} {{ diffLabel() }} vs la semana anterior</p>
       </div>
 
-      <div class="analytics-block">
-        <h3 class="analytics-title">TENDENCIA: ÚLTIMAS 4 SEMANAS</h3>
+      <div class="card analytics-block">
+        <h2 class="card-title">Tendencia: últimas 4 semanas</h2>
         @if (listed().length === 0) {
           <p class="analytics-empty">Sin gastos en las últimas semanas.</p>
         } @else {
           @for (w of listed(); track w.start) {
-            <div class="analytics-row"><span>{{ fmtWeek(w.start) }}</span><span>{{ money(w.total) }}</span></div>
+            <div class="analytics-row"><span>{{ fmtWeek(w.start) }}</span><span class="analytics-num">{{ money(w.total) }}</span></div>
           }
           @if (insufficient()) {
             <p class="analytics-empty">Aún no hay suficiente historial para ver una tendencia.</p>
           } @else {
-            <p [class]="'analytics-trend analytics-trend-' + trend()">{{ trendText() }}</p>
+            <p class="analytics-trend" [class]="trend() === 'up' ? 'amt-neg' : trend() === 'down' ? 'amt-pos' : ''">{{ trendText() }}</p>
           }
         }
       </div>
-    </div>
+    </section>
   `,
 })
 export class AnalyticsPanel {
   readonly expenses = input<Expense[]>([]);
   readonly customCategories = input<Category[]>([]);
-  readonly close = output<void>();
 
   private readonly today = inject(TodayService).today;
   protected readonly money = formatMoney;
@@ -133,12 +129,11 @@ export class AnalyticsPanel {
     return 'flat';
   });
   protected readonly trendText = computed(() =>
-    this.trend() === 'up' ? 'TENDENCIA: ↑ SUBIENDO' : this.trend() === 'down' ? 'TENDENCIA: ↓ BAJANDO' : 'TENDENCIA: → ESTABLE',
+    this.trend() === 'up' ? 'Tendencia: ↑ subiendo' : this.trend() === 'down' ? 'Tendencia: ↓ bajando' : 'Tendencia: → estable',
   );
 
   protected fmtWeek(d: string): string {
-    return new Date(`${d}T00:00:00`)
-      .toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })
-      .toUpperCase();
+    const l = new Date(`${d}T00:00:00`).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+    return l.charAt(0).toUpperCase() + l.slice(1);
   }
 }

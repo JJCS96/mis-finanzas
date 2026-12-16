@@ -8,21 +8,17 @@ import { Icon } from './icon';
   template: `
     <div class="login-wrap">
       <div class="login-card">
-        <div class="login-brand">
-          <span class="login-brand-icon"><app-icon name="receipt" [size]="34" /></span>
-          <h1>MIS FINANZAS</h1>
-          <p>Recibo térmico de tu día a día.</p>
-        </div>
+        <span class="login-brand-icon"><app-icon name="receipt" [size]="36" /></span>
+        <h1>Mis finanzas</h1>
+        <p class="login-tagline">Tus finanzas del día a día, claras y a mano. También desde WhatsApp.</p>
 
-        <div class="login-sep"></div>
-
-        <button class="btn-google" (click)="login()" [disabled]="loading()">
-          <app-icon name="google" [size]="20" />
+        <button type="button" class="btn btn-confirm btn-google" (click)="login()" [disabled]="loading()">
+          <span class="btn-google-mark"><app-icon name="google" [size]="18" /></span>
           {{ loading() ? 'Abriendo sesión…' : 'Iniciar sesión con Google' }}
         </button>
 
         @if (error()) {
-          <p class="login-error">{{ error() }}</p>
+          <p class="login-error" role="alert">{{ error() }}</p>
         }
 
         <p class="login-note">

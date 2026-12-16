@@ -13,11 +13,10 @@ import { LoginScreen } from './components/login-screen';
 import { BalanceCard } from './components/balance-card';
 import { BudgetSummary } from './components/budget-summary';
 import { DailyMovements } from './components/daily-movements';
-import { CategoryGrid } from './components/category-grid';
-import { CREATE_SENTINEL, ExpenseModal } from './components/expense-modal';
+import { NewMovement } from './components/new-movement';
 import { Toast } from './components/toast';
 import { EMPTY_FILTERS, Filters, HistoryFilters } from './components/history-filters';
-import { HistoryAccordion } from './components/history-accordion';
+import { HistoryList } from './components/history-list';
 import { AnalyticsPanel } from './components/analytics-panel';
 import { RecurringModal } from './components/recurring-modal';
 import { BudgetModal } from './components/budget-modal';
@@ -32,7 +31,7 @@ type View = 'inicio' | 'historial' | 'analisis';
 
 @Component({
   selector: 'app-root',
-  imports: [Icon, LoginScreen, BalanceCard, BudgetSummary, DailyMovements, CategoryGrid, ExpenseModal, Toast, HistoryFilters, HistoryAccordion,
+  imports: [Icon, LoginScreen, BalanceCard, BudgetSummary, DailyMovements, NewMovement, Toast, HistoryFilters, HistoryList,
     AnalyticsPanel, RecurringModal, BudgetModal, CategoryEditorModal, SignOutModal],
   templateUrl: './app.html',
   styleUrl: './app.css'    
@@ -107,8 +106,8 @@ export class App {
 
   protected readonly fixedExpense = CATEGORIES;
   protected readonly fixedIncome = INCOME_CATEGORIES;
-  protected readonly newMovementType = signal<null | 'choose' | 'gasto' | 'ingreso'>(null);
-  protected readonly modal = signal<{ category: string; kind: 'gasto' | 'ingreso' } | null>(null);
+  // Pantalla completa de nuevo movimiento
+  protected readonly newOpen = signal(false);
   protected readonly toast = signal<{ type: 'success' | 'error'; message: string } | null>(null);
 
   constructor() {
@@ -131,17 +130,6 @@ export class App {
     this.toast.set(t);
   }
 
-  protected openMovementModal(category: string): void {
-    const kind = this.newMovementType();
-    if (kind !== 'gasto' && kind !== 'ingreso') return;
-    this.modal.set({ category, kind });
-    this.newMovementType.set(null);
-  }
-
-  protected openCustomCategory(): void {
-    this.openMovementModal(CREATE_SENTINEL);
-  }
-
   protected toggleTheme(): void {
     this.themeService.toggle();
   }
@@ -153,10 +141,9 @@ export class App {
     window.scrollTo({ top: 0 });
   }
 
-  // Botón "+" de la barra: el panel de nuevo movimiento se muestra arriba
+  // Botón "+" de la barra: abre la pantalla de nuevo movimiento
   protected startNewMovement(): void {
-    this.newMovementType.set('choose');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    this.newOpen.set(true);
   }
 
   protected async deleteMovement(e: { id: string; type: MovementType }): Promise<void> {
@@ -200,13 +187,6 @@ export class App {
   protected budgetSaved(): void {
     this.budgetOpen.set(false);
     this.showToast({ type: 'success', message: 'Presupuesto guardado ✓' });
-  }
-
-  // El lápiz de una categoría cierra el flujo de nuevo movimiento y abre el editor
-  protected editCategoryOf(c: Category): void {
-    const kind = this.newMovementType() === 'gasto' ? 'gastos' : 'ingresos';
-    this.newMovementType.set(null);
-    this.editingCategory.set({ category: c, kind });
   }
 
   protected categoryEdited(msg: string): void {
