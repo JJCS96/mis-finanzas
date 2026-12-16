@@ -1,42 +1,32 @@
 import { Component, computed, input } from '@angular/core';
-import { formatMoney } from '../utils/money';
+import { formatSigned } from '../utils/money';
 import { formatMonthLabel, monthKey, todayStr } from '../utils/dates';
 
 @Component({
   selector: 'app-balance-card',
   template: `
-    <section class="ticket balance">
-      <div class="ticket-edge" aria-hidden="true"></div>
-      <header class="ticket-head">
-        <span class="ticket-label">BALANCE</span>
-        <span class="ticket-date">{{ monthLabel }}</span>
+    <section class="card balance">
+      <header class="card-head">
+        <h2 class="card-title">Balance del mes</h2>
+        <span class="card-title">{{ monthLabel }}</span>
       </header>
-      <div class="ticket-rule"></div>
 
-      <div class="balance-body">
-        <div
-          class="balance-bar-container"
-          [class.balance-bar-empty]="!hasData()"
-          role="img"
-          [attr.aria-label]="'Ingresos ' + inPct() + '%, gastos ' + outPct() + '%'"
-        >
-          @if (hasData()) {
-            <div class="balance-segment balance-segment-in" [style.width.%]="inPct()"></div>
-            <div class="balance-segment balance-segment-out" [style.width.%]="outPct()"></div>
-          }
-        </div>
+      <p class="balance-net-value" [class]="netClass()">{{ signed(net()) }}</p>
 
-        <div class="balance-bar-labels">
-          <span class="balance-bar-in">ingresos {{ money(monthIncomes()) }} ({{ inPct() }}%)</span>
-          <span class="balance-bar-out">gastos {{ money(monthExpenses()) }} ({{ outPct() }}%)</span>
-        </div>
+      <div
+        class="bar bar-split"
+        role="img"
+        [attr.aria-label]="'Ingresos ' + inPct() + '%, gastos ' + outPct() + '%'"
+      >
+        @if (hasData()) {
+          <div class="bar-in" [style.width.%]="inPct()"></div>
+          <div class="bar-out" [style.width.%]="outPct()"></div>
+        }
+      </div>
 
-        <div class="balance-divider" aria-hidden="true"></div>
-
-        <div class="balance-row balance-net">
-          <span class="balance-net-label">Balance neto</span>
-          <span class="balance-net-value" [class]="netClass()">{{ money(net()) }}</span>
-        </div>
+      <div class="balance-bar-labels">
+        <span>Ingresos <strong class="amt-pos">{{ signed(monthIncomes()) }}</strong></span>
+        <span>Gastos <strong class="amt-neg">{{ signed(-monthExpenses()) }}</strong></span>
       </div>
     </section>
   `,
@@ -45,14 +35,15 @@ export class BalanceCard {
   readonly monthIncomes = input.required<number>();
   readonly monthExpenses = input.required<number>();
 
-  protected readonly money = formatMoney;
-  protected readonly monthLabel = formatMonthLabel(monthKey(todayStr()));
+  protected readonly signed = formatSigned;
+  // dates.ts devuelve el mes en MAYÚSCULAS: aquí se muestra como "Diciembre 2026"
+  protected readonly monthLabel = ((l) => l.charAt(0) + l.slice(1).toLowerCase())(formatMonthLabel(monthKey(todayStr())));
 
   // computed = valores derivados de los inputs (en React se recalculaban en cada render)
   protected readonly net = computed(() => this.monthIncomes() - this.monthExpenses());
   protected readonly netClass = computed(() => {
     const n = this.net();
-    return n > 0 ? 'balance-net-pos' : n < 0 ? 'balance-net-neg' : 'balance-net-zero';
+    return n > 0 ? 'amt-pos' : n < 0 ? 'amt-neg' : '';
   });
   private readonly total = computed(() => this.monthIncomes() + this.monthExpenses());
   protected readonly hasData = computed(() => this.total() > 0);

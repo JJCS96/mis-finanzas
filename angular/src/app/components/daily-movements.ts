@@ -1,44 +1,43 @@
 import { Component, computed, input, output } from '@angular/core';
 import type { Category, Movement, MovementType } from '../models';
 import { CATEGORIES, INCOME_CATEGORIES, resolveCategoryIcon, resolveCategoryLabel } from '../utils/categories';
-import { formatMoney } from '../utils/money';
+import { formatSigned } from '../utils/money';
 import { Icon } from './icon';
 
 @Component({
   selector: 'app-daily-movements',
   imports: [Icon],
   template: `
-    <section class="movements">
+    <section class="card movements">
+      <header class="card-head">
+        <h2 class="card-title">Hoy · {{ dayLabel }}</h2>
+        <strong class="movements-total" [class]="totalClass()">{{ signed(total()) }}</strong>
+      </header>
+
       @if (movements().length > 0) {
         <ul class="movements-list">
           @for (m of movements(); track m.id) {
             <li class="movement-item">
-              <span class="movement-icon" [class]="'movement-icon movement-icon-' + (m.type === 'income' ? 'in' : 'out')">
-                <app-icon [name]="icon(m) || 'otros'" [size]="14" />
-              </span>
+              <span class="movement-icon"><app-icon [name]="icon(m) || 'otros'" [size]="20" /></span>
               <span class="movement-label">{{ label(m) }}</span>
-              <span class="movement-amount" [class]="'movement-amount movement-amount-' + (m.type === 'income' ? 'in' : 'out')">
-                {{ m.type === 'income' ? '+' : '-' }} {{ money(+m.amount || 0) }}
+              <span class="movement-amount" [class]="m.type === 'income' ? 'amt-pos' : 'amt-neg'">
+                {{ signed(m.type === 'income' ? +m.amount || 0 : -(+m.amount || 0)) }}
               </span>
               <button
+                type="button"
                 class="movement-delete"
                 (click)="delete.emit({ id: m.id, type: m.type })"
                 [attr.aria-label]="'Eliminar ' + (m.type === 'income' ? 'ingreso' : 'gasto') + ' ' + label(m)"
                 [attr.title]="'Eliminar ' + (m.type === 'income' ? 'ingreso' : 'gasto') + ' ' + label(m)"
               >
-                <app-icon name="trash" [size]="14" />
+                <app-icon name="trash" [size]="18" />
               </button>
             </li>
           }
         </ul>
       } @else {
-        <p class="ticket-empty">No hay movimientos registrados hoy.</p>
+        <p class="card-empty">Todavía no hay movimientos hoy. Toca el botón + para registrar el primero.</p>
       }
-
-      <div class="movements-total">
-        <span>NETO DEL DÍA</span>
-        <strong>{{ money(total()) }}</strong>
-      </div>
     </section>
   `,
 })
@@ -48,7 +47,9 @@ export class DailyMovements {
   readonly customIncomeCategories = input<Category[]>([]);
   readonly delete = output<{ id: string; type: MovementType }>();
 
-  protected readonly money = formatMoney;
+  protected readonly signed = formatSigned;
+  // Ej.: "16 dic"
+  protected readonly dayLabel = new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
 
   protected readonly total = computed(() =>
     this.movements().reduce(
@@ -56,6 +57,8 @@ export class DailyMovements {
       0,
     ),
   );
+
+  protected readonly totalClass = computed(() => (this.total() > 0 ? 'amt-pos' : this.total() < 0 ? 'amt-neg' : ''));
 
   protected icon(m: Movement): string | null {
     return m.type === 'income'

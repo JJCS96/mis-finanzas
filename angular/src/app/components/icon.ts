@@ -124,6 +124,9 @@ export const CUSTOM_ICONS = [
           @case ('plus') {
             <path d="M12 5v14M5 12h14" />
           }
+          @case ('history') {
+            <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
+          }
           @default {
             <circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" />
           }

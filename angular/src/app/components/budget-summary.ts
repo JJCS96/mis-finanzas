@@ -2,7 +2,6 @@ import { Component, computed, input, output } from '@angular/core';
 import type { Budget, Category } from '../models';
 import { CATEGORIES } from '../utils/categories';
 import { formatMoney } from '../utils/money';
-import { formatMonthLabel, monthKey, todayStr } from '../utils/dates';
 import { Icon } from './icon';
 
 const WARN_PCT = 90;
@@ -20,68 +19,62 @@ interface CatRow {
   selector: 'app-budget-summary',
   imports: [Icon],
   template: `
-    <section class="ticket budget">
-      <div class="ticket-edge" aria-hidden="true"></div>
-      <header class="ticket-head">
-        <span class="ticket-label">PRESUPUESTO</span>
+    <section class="card budget">
+      <header class="card-head">
+        <h2 class="card-title">Presupuesto</h2>
         <span class="budget-head-right">
-          <span class="ticket-date">{{ monthLabel }}</span>
-          <button class="budget-edit" (click)="config.emit()" aria-label="Configurar presupuesto">
-            <app-icon name="pencil" [size]="13" />
-            EDITAR
+          @if (generalLimit() > 0) {
+            <span class="card-title budget-pct">{{ generalPct() }}%</span>
+          }
+          <button type="button" class="budget-edit" (click)="config.emit()" aria-label="Editar presupuesto">
+            <app-icon name="pencil" [size]="16" />
           </button>
         </span>
       </header>
-      <div class="ticket-rule"></div>
-
-      <div class="budget-total-row">
-        <span class="row-cat">GASTADO ESTE MES</span>
-        <span class="budget-total-amount">{{ money(monthTotal()) }}</span>
-      </div>
 
       @if (!budget()) {
-        <p class="budget-empty">Sin presupuesto configurado. Toca EDITAR para definir uno.</p>
+        <p class="card-empty">Aún no defines un presupuesto. Toca el lápiz para crear uno.</p>
       } @else if (generalLimit() > 0) {
-        <div class="budget-body">
-          <div class="budget-bar-label">
-            <span>{{ money(monthTotal()) }} de {{ money(generalLimit()) }}</span>
-            <span>{{ generalPct() }}%</span>
-          </div>
-          <div class="budget-bar">
-            <div class="budget-bar-fill" [style.width.%]="min100(generalPct())" [attr.data-level]="level(generalPct())"></div>
-          </div>
-          @if (generalPct() >= 100) {
-            <p class="budget-alert budget-alert-over">Excediste tu presupuesto del mes ({{ generalPct() }}%).</p>
-          } @else if (generalPct() >= warnPct) {
-            <p class="budget-alert budget-alert-warn">Ya gastaste el {{ generalPct() }}% de tu presupuesto del mes.</p>
+        <div class="bar" role="progressbar" aria-label="Presupuesto del mes" [attr.aria-valuenow]="min100(generalPct())" aria-valuemin="0" aria-valuemax="100">
+          <div class="bar-fill" [style.width.%]="min100(generalPct())" [attr.data-level]="level(generalPct())"></div>
+        </div>
+        <p class="budget-text">
+          <span class="num">{{ money(monthTotal()) }}</span> de <span class="num">{{ money(generalLimit()) }}</span> ·
+          @if (generalLimit() >= monthTotal()) {
+            te quedan <span class="num">{{ money(generalLimit() - monthTotal()) }}</span>
+          } @else {
+            te pasaste por <span class="num">{{ money(monthTotal() - generalLimit()) }}</span>
+          }
+        </p>
+        @if (generalPct() >= 100) {
+          <p class="budget-alert budget-alert-over">Excediste tu presupuesto del mes ({{ generalPct() }}%).</p>
+        } @else if (generalPct() >= warnPct) {
+          <p class="budget-alert budget-alert-warn">Ya gastaste el {{ generalPct() }}% de tu presupuesto del mes.</p>
+        }
+      } @else if (catRows().length > 0) {
+        <div class="budget-cats">
+          @for (r of catRows(); track r.k) {
+            <div class="budget-cat">
+              <div class="budget-cat-head">
+                <span class="budget-cat-name">
+                  <span class="row-cat-icon"><app-icon [name]="r.icon" [size]="16" /></span>
+                  <span class="row-cat">{{ r.label }}</span>
+                </span>
+                <span class="budget-cat-amount">{{ money(r.spent) }} / {{ money(r.limit) }} · {{ r.percent }}%</span>
+              </div>
+              <div class="bar">
+                <div class="bar-fill" [style.width.%]="min100(r.percent)" [attr.data-level]="level(r.percent)"></div>
+              </div>
+              @if (r.percent >= 100) {
+                <p class="budget-alert budget-alert-over">Excediste tu presupuesto en {{ r.label }}.</p>
+              } @else if (r.percent >= warnPct) {
+                <p class="budget-alert budget-alert-warn">Ya gastaste el {{ r.percent }}% de tu presupuesto en {{ r.label }}.</p>
+              }
+            </div>
           }
         </div>
-      } @else if (catRows().length > 0) {
-        <div class="budget-body">
-          <div class="budget-cats">
-            @for (r of catRows(); track r.k) {
-              <div class="budget-cat">
-                <div class="budget-cat-head">
-                  <span class="budget-cat-name">
-                    <span class="row-cat-icon"><app-icon [name]="r.icon" [size]="13" /></span>
-                    <span class="row-cat">{{ r.label }}</span>
-                  </span>
-                  <span class="budget-cat-amount">{{ money(r.spent) }} / {{ money(r.limit) }} · {{ r.percent }}%</span>
-                </div>
-                <div class="budget-bar">
-                  <div class="budget-bar-fill" [style.width.%]="min100(r.percent)" [attr.data-level]="level(r.percent)"></div>
-                </div>
-                @if (r.percent >= 100) {
-                  <p class="budget-alert budget-alert-over">Excediste tu presupuesto en {{ r.label }}.</p>
-                } @else if (r.percent >= warnPct) {
-                  <p class="budget-alert budget-alert-warn">Ya gastaste el {{ r.percent }}% de tu presupuesto en {{ r.label }}.</p>
-                }
-              </div>
-            }
-          </div>
-        </div>
       } @else {
-        <p class="budget-empty">Define montos por categoría para ver su progreso.</p>
+        <p class="card-empty">Define montos por categoría para ver su progreso.</p>
       }
     </section>
   `,
@@ -96,7 +89,6 @@ export class BudgetSummary {
 
   protected readonly money = formatMoney;
   protected readonly warnPct = WARN_PCT;
-  protected readonly monthLabel = formatMonthLabel(monthKey(todayStr()));
 
   protected readonly generalLimit = computed(() => {
     const b = this.budget();

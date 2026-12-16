@@ -28,6 +28,8 @@ import type { Category } from './models';
 import { CATEGORIES, INCOME_CATEGORIES } from './utils/categories';
 import { APP_VERSION } from './version';
 
+type View = 'inicio' | 'historial' | 'analisis';
+
 @Component({
   selector: 'app-root',
   imports: [Icon, LoginScreen, BalanceCard, BudgetSummary, DailyMovements, CategoryGrid, ExpenseModal, Toast, HistoryFilters, HistoryAccordion,
@@ -59,15 +61,9 @@ export class App {
   protected readonly incomeCategories = this.categoriesService.incomes.categories;
   protected readonly budget = this.budgetService.budget;
 
-  // Estado de la cabecera
-  protected readonly filtersOpen = signal(false);
-  protected readonly analyticsOpen = signal(false);
+  // Vista actual: un signal simple en vez de router (ver explicación en el resumen)
+  protected readonly view = signal<View>('inicio');
   protected readonly filters = signal<Filters>(EMPTY_FILTERS);
-  protected readonly hasFilters = computed(() => Object.values(this.filters()).some((v) => v !== ''));
-  // Con filtros abiertos o activos se oculta el inicio y el historial se abre solo
-  protected readonly filtering = computed(() => this.filtersOpen() || this.hasFilters());
-  protected readonly focused = computed(() => this.analyticsOpen() || this.filtering());
-  protected readonly hideMain = this.focused;
   protected readonly expensesList = computed(() => this.expenses() || []);
   protected readonly budgetOpen = signal(false);
   protected readonly recurringOpen = signal(false);
@@ -150,24 +146,17 @@ export class App {
     this.themeService.toggle();
   }
 
-  protected toggleFilters(): void {
-    this.analyticsOpen.set(false);
-    this.filtersOpen.update((o) => !o);
+  // Cambia de vista; al salir del historial se limpian los filtros
+  protected setView(v: View): void {
+    if (v !== 'historial') this.filters.set(EMPTY_FILTERS);
+    this.view.set(v);
+    window.scrollTo({ top: 0 });
   }
 
-  protected toggleAnalytics(): void {
-    const next = !this.analyticsOpen();
-    this.analyticsOpen.set(next);
-    if (next) {
-      this.filtersOpen.set(false);
-      this.filters.set(EMPTY_FILTERS);
-    }
-  }
-
-  protected goHome(): void {
-    this.filtersOpen.set(false);
-    this.filters.set(EMPTY_FILTERS);
-    this.analyticsOpen.set(false);
+  // Botón "+" de la barra: el panel de nuevo movimiento se muestra arriba
+  protected startNewMovement(): void {
+    this.newMovementType.set('choose');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   protected async deleteMovement(e: { id: string; type: MovementType }): Promise<void> {

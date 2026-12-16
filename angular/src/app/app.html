@@ -8,62 +8,31 @@
   <div class="app">
     <header class="app-header">
       <div class="app-brand">
-        <app-icon name="receipt" [size]="22" />
-        <span>MIS FINANZAS</span>
+        <app-icon name="receipt" [size]="24" />
+        <span>Mis finanzas</span>
       </div>
-      <div class="app-user">
+      <div class="app-actions">
         <button
-          class="btn-icon filter-toggle"
-          [class.active]="filtersOpen()"
-          [class.has-filters]="hasFilters()"
-          (click)="toggleFilters()"
-          aria-label="Filtrar historial"
-          [attr.aria-expanded]="filtersOpen()"
-        >
-          <app-icon name="filter" [size]="18" />
-        </button>
-        <button
-          class="btn-icon filter-toggle"
-          [class.active]="analyticsOpen()"
-          (click)="toggleAnalytics()"
-          aria-label="Análisis de gastos"
-          [attr.aria-expanded]="analyticsOpen()"
-        >
-          <app-icon name="chart" [size]="18" />
-        </button>
-        <button
-          class="btn-icon theme-toggle"
+          type="button"
+          class="hdr-btn"
           (click)="toggleTheme()"
           [attr.aria-label]="theme() === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
         >
           @if (theme() === 'dark') {
-            <app-icon name="sun" [size]="18" />
+            <app-icon name="sun" [size]="20" />
           } @else {
-            <app-icon name="moon" [size]="18" />
+            <app-icon name="moon" [size]="20" />
           }
         </button>
-        @if (focused()) {
-          <button class="btn-icon home-toggle" (click)="goHome()" aria-label="Volver al inicio">
-            <app-icon name="home" [size]="18" />
-          </button>
-        }
-        @if (user()!.photoURL) {
-          <img class="avatar" [src]="user()!.photoURL" alt="" referrerpolicy="no-referrer" />
-        } @else {
-          <span class="avatar avatar-fallback">{{ initial() }}</span>
-        }
-        <button class="btn-icon" (click)="signOutOpen.set(true)" aria-label="Cerrar sesión">
-          <app-icon name="sign-out" [size]="18" />
-        </button>
-        <button class="btn-icon" (click)="recurringOpen.set(true)" aria-label="Movimientos recurrentes" title="Movimientos recurrentes">
-          <app-icon name="repeat" [size]="18" />
+        <button type="button" class="hdr-btn avatar-btn" (click)="signOutOpen.set(true)" aria-label="Cuenta: cerrar sesión">
+          @if (user()!.photoURL) {
+            <img class="avatar" [src]="user()!.photoURL" alt="" referrerpolicy="no-referrer" />
+          } @else {
+            <span class="avatar avatar-fallback">{{ initial() }}</span>
+          }
         </button>
       </div>
     </header>
-
-    <div class="new-movement">
-      <button class="btn-large" (click)="newMovementType.set('choose')">+ Nuevo movimiento</button>
-    </div>
 
     @if (newMovementType(); as type) {
       <div class="flow-panel">
@@ -95,25 +64,6 @@
       </div>
     }
 
-    @if (filtersOpen()) {
-      <div class="filter-panel">
-        <app-history-filters
-          [filters]="filters()"
-          (filtersChange)="filters.set($event)"
-          (clear)="clearFilters()"
-          (close)="filtersOpen.set(false)"
-          [customCategories]="categories()"
-          [fixedCategories]="fixedExpense"
-          [incomeCustom]="incomeCategories()"
-          [incomeFixed]="fixedIncome"
-        />
-      </div>
-    }
-
-    @if (analyticsOpen()) {
-      <app-analytics-panel [expenses]="expensesList()" [customCategories]="categories()" (close)="analyticsOpen.set(false)" />
-    }
-
     @if (appError(); as err) {
       <div class="app-error">
         <p>{{ err.message }}</p>
@@ -121,32 +71,54 @@
     }
 
     <main class="app-main">
-      @if (!hideMain()) {
-        <app-balance-card [monthIncomes]="monthIncomeTotal()" [monthExpenses]="monthTotal()" />
-        <app-budget-summary
-          [monthTotal]="monthTotal()"
-          [spentByCategory]="spentByCategory()"
-          [budget]="budget()"
-          [customCategories]="categories()"
-          (config)="budgetOpen.set(true)"
-        />
-        <app-daily-movements
-          [movements]="todayMovements()"
-          [customExpenseCategories]="categories()"
-          [customIncomeCategories]="incomeCategories()"
-          (delete)="deleteMovement($event)"
-        />
+      @switch (view()) {
+        @case ('inicio') {
+          <app-balance-card [monthIncomes]="monthIncomeTotal()" [monthExpenses]="monthTotal()" />
+          <app-budget-summary
+            [monthTotal]="monthTotal()"
+            [spentByCategory]="spentByCategory()"
+            [budget]="budget()"
+            [customCategories]="categories()"
+            (config)="budgetOpen.set(true)"
+          />
+          <app-daily-movements
+            [movements]="todayMovements()"
+            [customExpenseCategories]="categories()"
+            [customIncomeCategories]="incomeCategories()"
+            (delete)="deleteMovement($event)"
+          />
+        }
+        @case ('historial') {
+          <div class="filter-panel">
+            <app-history-filters
+              [filters]="filters()"
+              (filtersChange)="filters.set($event)"
+              (clear)="clearFilters()"
+              (close)="setView('inicio')"
+              [customCategories]="categories()"
+              [fixedCategories]="fixedExpense"
+              [incomeCustom]="incomeCategories()"
+              [incomeFixed]="fixedIncome"
+            />
+          </div>
+          <app-history-accordion
+            [movements]="movements()"
+            [customCategories]="categories()"
+            [fixedCategories]="fixedExpense"
+            [incomeCustomCategories]="incomeCategories()"
+            [filters]="filters()"
+            [forceOpen]="true"
+            (delete)="deleteMovement($event)"
+          />
+        }
+        @case ('analisis') {
+          <app-analytics-panel [expenses]="expensesList()" [customCategories]="categories()" (close)="setView('inicio')" />
+        }
       }
-      <app-history-accordion
-        [movements]="movements()"
-        [customCategories]="categories()"
-        [fixedCategories]="fixedExpense"
-        [incomeCustomCategories]="incomeCategories()"
-        [filters]="filters()"
-        [forceOpen]="filtering()"
-        (delete)="deleteMovement($event)"
-      />
     </main>
+
+    <footer class="app-version">v{{ version }}</footer>
+
     @if (modal(); as m) {
       <app-expense-modal
         [category]="m.category"
@@ -190,10 +162,29 @@
     @if (signOutOpen()) {
       <app-sign-out-modal (close)="signOutOpen.set(false)" (confirm)="confirmSignOut()" />
     }
+
+    <nav class="bottom-nav" aria-label="Navegación principal">
+      <div class="bottom-nav-inner">
+        <button type="button" class="nav-item" [class.active]="view() === 'inicio'" [attr.aria-current]="view() === 'inicio' ? 'page' : null" (click)="setView('inicio')">
+          <app-icon name="home" [size]="22" />
+          <span>Inicio</span>
+        </button>
+        <button type="button" class="nav-item" [class.active]="view() === 'historial'" [attr.aria-current]="view() === 'historial' ? 'page' : null" (click)="setView('historial')">
+          <app-icon name="history" [size]="22" />
+          <span>Historial</span>
+        </button>
+        <button type="button" class="nav-plus" (click)="startNewMovement()" aria-label="Nuevo movimiento">
+          <app-icon name="plus" [size]="28" />
+        </button>
+        <button type="button" class="nav-item" [class.active]="view() === 'analisis'" [attr.aria-current]="view() === 'analisis' ? 'page' : null" (click)="setView('analisis')">
+          <app-icon name="chart" [size]="22" />
+          <span>Análisis</span>
+        </button>
+        <button type="button" class="nav-item" [class.active]="recurringOpen()" (click)="recurringOpen.set(true)">
+          <app-icon name="repeat" [size]="22" />
+          <span>Fijos</span>
+        </button>
+      </div>
+    </nav>
   </div>
-
-
-  <footer class="app-version">v{{version}}</footer>
-
-
 }
