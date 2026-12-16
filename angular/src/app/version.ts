@@ -1,1 +1,0 @@
-export const APP_VERSION:String = '2.0.0';

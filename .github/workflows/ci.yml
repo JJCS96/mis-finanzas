@@ -2,31 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [main, migracion-angular]
+    branches: [main]
   pull_request:
 
 jobs:
   build:
-    name: Lint y build (React)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run build
-
-  angular:
     name: Build (Angular)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: angular
     steps:
       - uses: actions/checkout@v4
 
@@ -34,7 +16,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: angular/package-lock.json
 
       # environment.ts no está en el repo (.gitignore): se genera con los secrets de GitHub
       - name: Generar environment.ts
@@ -61,3 +42,8 @@ jobs:
 
       - run: npm ci
       - run: npm run build
+
+      # Solo corre las pruebas si el proyecto ya tiene archivos *.spec.ts
+      - name: Pruebas
+        if: ${{ hashFiles('src/**/*.spec.ts') != '' }}
+        run: npm test -- --watch=false

@@ -1,6 +1,6 @@
 {
   "hosting": {
-    "public": "angular/dist/mis-finanzas/browser",
+    "public": "dist/mis-finanzas/browser",
     "ignore": [
       "firebase.json",
       "**/.*",
@@ -14,7 +14,7 @@
     ],
     "headers": [
       {
-        "source": "/@(ngsw-worker.js|ngsw.json|safety-worker.js|worker-basic.min.js|manifest.webmanifest)",
+        "source": "/@(sw.js|ngsw-worker.js|ngsw.json|safety-worker.js|worker-basic.min.js|manifest.webmanifest)",
         "headers": [
           { "key": "Cache-Control", "value": "no-cache" }
         ]

@@ -1,6 +1,6 @@
 # Mis Finanzas 💸
 
-Web app de registro personal de finanzas estilo **recibo térmico**: gastos e ingresos, presupuesto mensual y balance. React + Vite + Firebase (Auth con Google, Firestore y Hosting). PWA instalable en el teléfono.
+Web app de registro personal de finanzas: gastos e ingresos, presupuesto mensual y balance. Angular + Firebase (Auth con Google, Firestore y Hosting). PWA instalable en el teléfono, con modo claro («Claro y limpio») y oscuro («Nocturno»).
 
 ## Funcionalidades
 
@@ -14,6 +14,8 @@ Web app de registro personal de finanzas estilo **recibo térmico**: gastos e in
 
 ## Capturas
 
+> Estas capturas son del diseño anterior; se actualizarán con el diseño nuevo.
+
 | Inicio y presupuesto | Registrar un movimiento | Balance actualizado |
 | :---: | :---: | :---: |
 | <img src="docs/capturas/inicio-presupuesto.png" alt="Pantalla principal con balance y presupuesto" width="280"> | <img src="docs/capturas/registrar-movimiento.png" alt="Teclado para registrar un ingreso" width="240"> | <img src="docs/capturas/balance-movil.png" alt="Balance y movimientos del día en el móvil" width="240"> |
@@ -24,26 +26,27 @@ Web app de registro personal de finanzas estilo **recibo térmico**: gastos e in
 
 ## Stack
 
-- **React + Vite**
-- **Firebase**: Auth (Google Sign-In), Firestore, Hosting
-- **PWA**: `vite-plugin-pwa` (manifest + service worker) → se puede instalar desde el navegador móvil
-- **ESLint** para la calidad del código
+- **Angular 22** (componentes standalone, signals, `@if` / `@for`, sin NgModules ni router)
+- **Firebase** con el SDK modular directo (sin AngularFire): Auth (Google Sign-In), Firestore y Hosting
+- **PWA**: `@angular/service-worker` (`ngsw-worker.js`) + `manifest.webmanifest`, instalable desde el navegador móvil
+- **CSS plano**: variables de diseño en `src/styles/tokens.css` y estilos en `src/styles/global.css`
 
 ## Ejecutar en local
 
 ```bash
 npm install
-npm run dev
+cp src/environments/environment.example.ts src/environments/environment.ts   # y completa tus valores (paso 2)
+npm start
 ```
 
-Abre `http://localhost:5173`. Sin credenciales configuradas la app no podrá autenticarse; completa los pasos 1 y 2.
+Abre `http://localhost:4200`. Sin credenciales configuradas la app no podrá autenticarse; completa los pasos 1 y 2.
 
 | Comando | Qué hace |
 | --- | --- |
-| `npm run dev` | Servidor de desarrollo |
-| `npm run build` | Build de producción en `dist/` |
-| `npm run preview` | Sirve el build localmente |
-| `npm run lint` | Revisa el código con ESLint |
+| `npm start` | Servidor de desarrollo con recarga automática |
+| `npm run build` | Build de producción en `dist/mis-finanzas/browser` |
+| `npm run watch` | Build de desarrollo que se recompila al guardar |
+| `npm test` | Pruebas (hoy el proyecto no tiene ninguna) |
 
 ## 1. Crear el proyecto en Firebase Console
 
@@ -53,24 +56,28 @@ Abre `http://localhost:5173`. Sin credenciales configuradas la app no podrá aut
 4. **Hosting** → *Get started* (puedes hacerlo al final, no es obligatorio ahora).
 5. **Configuración del proyecto** (icono ⚙️) → **Tus apps** → **Web** (`</>`) → regístrate como `mis-gastos` → copia el bloque de configuración del SDK.
 
-## 2. Poner las credenciales (.env)
+## 2. Poner las credenciales (environment.ts)
 
-Copia `.env.example` a `.env` y pega los valores del bloque de configuración que copiaste:
+Copia `src/environments/environment.example.ts` a `src/environments/environment.ts` y pega los valores del bloque de configuración que copiaste:
 
 ```bash
-cp .env.example .env
+cp src/environments/environment.example.ts src/environments/environment.ts
 ```
 
-```ini
-VITE_FIREBASE_API_KEY=AIza...
-VITE_FIREBASE_AUTH_DOMAIN=mis-gastos.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=mis-gastos
-VITE_FIREBASE_STORAGE_BUCKET=mis-gastos.appspot.com
-VITE_FIREBASE_MESSAGING_SENDER_ID=123456789
-VITE_FIREBASE_APP_ID=1:123456789:web:abc123
+```ts
+export const environment = {
+  firebase: {
+    apiKey: 'AIza...',
+    authDomain: 'mis-gastos.firebaseapp.com',
+    projectId: 'mis-gastos',
+    storageBucket: 'mis-gastos.appspot.com',
+    messagingSenderId: '123456789',
+    appId: '1:123456789:web:abc123',
+  },
+};
 ```
 
-> El `.env` está en `.gitignore`: nunca se sube al repo ni se hardcodea.
+> `environment.ts` está en `.gitignore`: nunca se sube al repo. En GitHub Actions se genera con los *secrets* `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_STORAGE_BUCKET`, `FIREBASE_MESSAGING_SENDER_ID` y `FIREBASE_APP_ID`.
 
 ## 3. Reglas de seguridad de Firestore
 
@@ -81,7 +88,7 @@ Las reglas están en [`firestore.rules`](firestore.rules):
 - **Categorías**: `name` e `icon` de texto.
 - **Recurrentes**: `kind` (`gasto` o `ingreso`), `amount` positivo, `dayOfMonth` entre 1 y 31 y `lastGenerated` con formato `YYYY-MM`.
 
-Se publican con `firebase deploy --only firestore:rules`.
+Se publican con `firebase deploy --only firestore:rules` (los índices están en `firestore.indexes.json`).
 
 ## 4. Desplegar
 
@@ -101,7 +108,9 @@ npm run build
 firebase deploy
 ```
 
-La app queda en `https://tu-proyecto.web.app`. Ábrela en el móvil y usa *Añadir a pantalla de inicio* para instalarla como PWA.
+`firebase.json` publica `dist/mis-finanzas/browser` y deja los archivos del service worker sin caché para que las actualizaciones lleguen. La app queda en `https://tu-proyecto.web.app`. Ábrela en el móvil y usa *Añadir a pantalla de inicio* para instalarla como PWA.
+
+> **Nota:** la versión anterior (React) registraba un service worker en `/sw.js`. Por eso `public/sw.js` es un *kill switch*: si un dispositivo aún lo tiene, el archivo se desregistra solo y borra los cachés viejos para que cargue la app nueva. Puedes eliminarlo cuando ya nadie use la versión React.
 
 ## Modelo de datos
 
@@ -131,20 +140,23 @@ Los movimientos generados por un recurrente usan el id `rec-{idRecurrente}-{YYYY
 ## Estructura
 
 ```
-mis-gastos/
+mis-finanzas/
 ├─ firebase.json / firestore.rules / firestore.indexes.json
-├─ eslint.config.js / vite.config.js
-├─ .env.example
-├─ public/icons/            # íconos de la PWA
+├─ angular.json / ngsw-config.json / package.json / tsconfig*.json
+├─ public/                  # íconos, manifest.webmanifest y sw.js (kill switch)
+├─ docs/capturas/
 └─ src/
-   ├─ firebase.js           # inicialización del SDK y login con Google
-   ├─ App.jsx               # estado de la app, totales del mes y generación de recurrentes
-   ├─ hooks/                # useExpenses, useIncomes, useCategories, useBudget,
-   │                        # useRecurring, useTheme, useToday (fecha que cambia a medianoche)
-   ├─ components/           # BalanceCard, BudgetSummary, ExpenseModal (teclado), HistoryAccordion,
-   │                        # DailyTicket, AnalyticsPanel, RecurringModal, BudgetModal…
-   ├─ utils/                # fechas, formato de dinero y cálculo de meses pendientes de recurrentes
-   └─ styles/global.css     # estética recibo térmico
+   ├─ index.html / main.ts
+   ├─ environments/         # environment.example.ts (versionado) y environment.ts (local)
+   ├─ styles/               # tokens.css (colores, radios y fuentes) y global.css
+   └─ app/
+      ├─ app.ts / app.html  # raíz: vista actual (signal), flujos y modales
+      ├─ models.ts / version.ts
+      ├─ services/          # firebase, expenses, incomes, categories, budget, recurring, theme, today
+      ├─ components/        # balance-card, budget-summary, daily-movements, movement-row,
+      │                     # new-movement, history-filters, history-list, analytics-panel,
+      │                     # modales, login-screen, icon…
+      └─ utils/             # fechas, dinero, categorías y cálculo de recurrentes
 ```
 
 ## Autor
