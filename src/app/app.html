@@ -1,0 +1,154 @@
+@if (!ready()) {
+  <div class="splash">
+    <div class="splash-receipt"><app-icon name="receipt" [size]="40" /></div>
+  </div>
+} @else if (!user()) {
+  <app-login-screen />
+} @else {
+  <div class="app">
+    <header class="app-header">
+      <div class="app-brand">
+        <app-icon name="receipt" [size]="24" />
+        <span>Mis finanzas</span>
+      </div>
+      <div class="app-actions">
+        <button
+          type="button"
+          class="hdr-btn"
+          (click)="toggleTheme()"
+          [attr.aria-label]="theme() === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+        >
+          @if (theme() === 'dark') {
+            <app-icon name="sun" [size]="20" />
+          } @else {
+            <app-icon name="moon" [size]="20" />
+          }
+        </button>
+        <button type="button" class="hdr-btn avatar-btn" (click)="signOutOpen.set(true)" aria-label="Cuenta: cerrar sesión">
+          @if (user()!.photoURL) {
+            <img class="avatar" [src]="user()!.photoURL" alt="" referrerpolicy="no-referrer" />
+          } @else {
+            <span class="avatar avatar-fallback">{{ initial() }}</span>
+          }
+        </button>
+      </div>
+    </header>
+
+    @if (appError(); as err) {
+      <div class="app-error">
+        <p>{{ err.message }}</p>
+      </div>
+    }
+
+    <main class="app-main">
+      @switch (view()) {
+        @case ('inicio') {
+          <app-balance-card [monthIncomes]="monthIncomeTotal()" [monthExpenses]="monthTotal()" />
+          <app-budget-summary
+            [monthTotal]="monthTotal()"
+            [spentByCategory]="spentByCategory()"
+            [budget]="budget()"
+            [customCategories]="categories()"
+            (config)="budgetOpen.set(true)"
+          />
+          <app-daily-movements
+            [movements]="todayMovements()"
+            [customExpenseCategories]="categories()"
+            [customIncomeCategories]="incomeCategories()"
+            (delete)="deleteMovement($event)"
+          />
+        }
+        @case ('historial') {
+          <app-history-filters
+            [filters]="filters()"
+            (filtersChange)="filters.set($event)"
+            (clear)="clearFilters()"
+            [customCategories]="categories()"
+            [fixedCategories]="fixedExpense"
+            [incomeCustom]="incomeCategories()"
+            [incomeFixed]="fixedIncome"
+          />
+          <app-history-list
+            [movements]="movements()"
+            [customCategories]="categories()"
+            [incomeCustomCategories]="incomeCategories()"
+            [filters]="filters()"
+            (delete)="deleteMovement($event)"
+          />
+        }
+        @case ('analisis') {
+          <app-analytics-panel [expenses]="expensesList()" [customCategories]="categories()" />
+        }
+      }
+    </main>
+
+    <footer class="app-version">v{{ version }}</footer>
+
+    @if (newOpen()) {
+      <app-new-movement
+        [customExpense]="categories()"
+        [customIncome]="incomeCategories()"
+        (close)="newOpen.set(false)"
+        (toast)="showToast($event)"
+        (editCategory)="editingCategory.set($event)"
+      />
+    }
+
+    @if (recurringOpen()) {
+      <app-recurring-modal [expenseCustom]="categories()" [incomeCustom]="incomeCategories()" (close)="recurringOpen.set(false)" />
+    }
+
+    @if (budgetOpen()) {
+      <app-budget-modal [budget]="budget()" [customCategories]="categories()" (close)="budgetOpen.set(false)" (saved)="budgetSaved()" />
+    }
+
+    @if (editingCategory(); as ec) {
+      <app-category-editor-modal
+        [category]="ec.category"
+        [kind]="ec.kind"
+        (close)="editingCategory.set(null)"
+        (saved)="categoryEdited('Categoría actualizada ✓')"
+        (deleted)="categoryEdited('Categoría eliminada ✓')"
+      />
+    }
+
+    @if (toast(); as t) {
+      <app-toast [type]="t.type" [message]="t.message" />
+    }
+
+    @if (undo()) {
+      <div class="undo-bar" role="status">
+        <span class="undo-msg">Eliminado</span>
+        <button class="undo-btn" (click)="undoDelete()">Deshacer</button>
+      </div>
+    }
+
+    @if (signOutOpen()) {
+      <app-sign-out-modal (close)="signOutOpen.set(false)" (confirm)="confirmSignOut()" />
+    }
+
+    <nav class="bottom-nav" aria-label="Navegación principal">
+      <div class="bottom-nav-inner">
+        <button type="button" class="nav-item" [class.active]="view() === 'inicio'" [attr.aria-current]="view() === 'inicio' ? 'page' : null" (click)="setView('inicio')">
+          <app-icon name="home" [size]="22" />
+          <span>Inicio</span>
+        </button>
+        <button type="button" class="nav-item" [class.active]="view() === 'historial'" [attr.aria-current]="view() === 'historial' ? 'page' : null" (click)="setView('historial')">
+          <app-icon name="history" [size]="22" />
+          <span>Historial</span>
+        </button>
+        <button type="button" class="nav-plus" (click)="startNewMovement()" aria-label="Nuevo movimiento">
+          <app-icon name="plus" [size]="28" />
+        </button>
+        <button type="button" class="nav-item" [class.active]="view() === 'analisis'" [attr.aria-current]="view() === 'analisis' ? 'page' : null" (click)="setView('analisis')">
+          <app-icon name="chart" [size]="22" />
+          <span>Análisis</span>
+        </button>
+        <button type="button" class="nav-item" [class.active]="recurringOpen()" (click)="recurringOpen.set(true)">
+          <app-icon name="repeat" [size]="22" />
+          <span>Fijos</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+}

@@ -1,0 +1,6 @@
+.app-version {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-soft);
+  padding: 20px 0 0;
+}

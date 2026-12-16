@@ -1,10 +1,41 @@
+# Dependencias y salidas de compilación
 node_modules
-dist
-.env
-.env.local
-.env.*.local
+/dist
+/tmp
+/out-tsc
+/bazel-out
+/.angular/cache
+/coverage
+/typings
+testem.log
+__screenshots__/
+*.log
+npm-debug.log
+yarn-error.log
+
+# Firebase local (el .firebaserc con tu proyecto no se versiona)
 .firebase
 .firebaserc
-*.log
+
+# Configuración real de Firebase (se copia desde environment.example.ts)
+src/environments/environment.ts
+
+# Editores
+.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/mcp.json
+.history/*
+
+# Sistema
 .DS_Store
-dev-dist
+Thumbs.db

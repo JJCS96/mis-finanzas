@@ -1,0 +1,50 @@
+/* Tokens del diseño nuevo. Fuente única de color y tipografía. */
+
+/* Modo claro "Claro y limpio" (por defecto) */
+:root {
+  --bg: #f3f5f1;
+  --card: #ffffff;
+  --text: #14201b;
+  --text-soft: #56635e;
+  --border: #e6eae4;
+  --border-strong: #d5dbd3;
+  --accent: #0b6b52;
+  --accent-soft: #eaf5ef;
+  --on-accent: #ffffff;
+  --pos: #0b6b52;
+  --neg: #a8521a;
+  --neg-bar: #d98a4a;
+  --track: #eef1ec;
+  --nav-bg: #ffffff;
+  --radius-card: 18px;
+  --radius-ctl: 14px;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-num: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --overlay: rgba(20, 32, 27, 0.55);
+  --shadow: 0 1px 2px rgba(20, 32, 27, 0.06), 0 8px 20px rgba(20, 32, 27, 0.08);
+}
+
+/* Modo oscuro "Nocturno": mismas variables, otra paleta */
+:root[data-theme='dark'] {
+  --bg: #111315;
+  --card: #1a1d21;
+  --text: #ecedee;
+  --text-soft: #9ba3ae;
+  --border: #262b31;
+  --border-strong: #2a2f35;
+  --accent: #f2b14c;
+  --accent-soft: #23272c;
+  --on-accent: #111315;
+  --pos: #7cc4a8;
+  --neg: #f09a7e;
+  --neg-bar: #f09a7e;
+  --track: #2a2f35;
+  --nav-bg: #15181b;
+  --radius-card: 22px;
+  --radius-ctl: 16px;
+  --font-body: 'Manrope', sans-serif;
+  --font-num: 'JetBrains Mono', monospace;
+  /* Sobre fondo negro: velo más opaco y sombra más profunda */
+  --overlay: rgba(0, 0, 0, 0.72);
+  --shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 10px 28px rgba(0, 0, 0, 0.6);
+}
