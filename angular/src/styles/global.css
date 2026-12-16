@@ -1,45 +1,22 @@
 :root {
-  --paper: #dcd8cc;
-  --paper-dark: #cfcbbe;
-  --ticket: #f4f2e9;
-  --ticket-dim: #eae6d8;
-  --ticket-hover: #fffdf5;
-  --ink: #21201c;
-  --ink-soft: #5c5a52;
-  --accent: #3c6e68;
-  --accent-dark: #2f5752;
-  --on-accent: #f4f2e9;
-  --danger: #b8433a;
-  --warn: #c07a2d;
-  --dot: rgba(33, 32, 28, 0.05);
-  --rule: rgba(33, 32, 28, 0.22);
-  --rule-strong: rgba(33, 32, 28, 0.5);
-  --danger-soft: rgba(184, 67, 58, 0.12);
-  --overlay: rgba(33, 32, 28, 0.55);
-  --shadow: 0 2px 0 rgba(33, 32, 28, 0.12), 0 8px 20px rgba(33, 32, 28, 0.14);
-  --font-mono: 'IBM Plex Mono', 'Courier New', ui-monospace, monospace;
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-}
-
-:root[data-theme='dark'] {
-  --paper: #161513;
-  --paper-dark: #100f0e;
-  --ticket: #211f1c;
-  --ticket-dim: #191816;
-  --ticket-hover: #2a2823;
-  --ink: #ece9df;
-  --ink-soft: #a8a49a;
-  --accent: #5ea098;
-  --accent-dark: #7fc2ba;
-  --on-accent: #10201e;
-  --danger: #e06b60;
-  --warn: #e0a04e;
-  --dot: rgba(236, 233, 223, 0.07);
-  --rule: rgba(236, 233, 223, 0.18);
-  --rule-strong: rgba(236, 233, 223, 0.35);
-  --danger-soft: rgba(224, 107, 96, 0.18);
-  --overlay: rgba(0, 0, 0, 0.7);
-  --shadow: 0 2px 0 rgba(0, 0, 0, 0.5), 0 8px 20px rgba(0, 0, 0, 0.45);
+  /* Alias: nombres viejos -> tokens nuevos (ver tokens.css) */
+  --paper: var(--bg);
+  --paper-dark: var(--border);
+  --ticket: var(--card);
+  --ticket-dim: var(--track);
+  --ticket-hover: var(--accent-soft);
+  --ink: var(--text);
+  --ink-soft: var(--text-soft);
+  --accent-dark: var(--accent);
+  --danger: var(--neg);
+  --warn: var(--neg-bar);
+  --dot: transparent;
+  --rule: var(--border-strong);
+  --rule-strong: var(--text-soft);
+  --danger-soft: color-mix(in srgb, var(--neg) 12%, transparent);
+  /* Texto general usa --font-body; los montos usan --font-num (ver final) */
+  --font-mono: var(--font-body);
+  --font-sans: var(--font-body);
 }
 
 * {
@@ -2052,4 +2029,22 @@ button {
 .flow-back {
   margin-top: 12px;
   width: 100%;
+}
+
+/* ---------- Montos con --font-num ---------- */
+.analytics-amount,
+.analytics-diff,
+.row-amount,
+.ticket-total,
+.today-sum,
+.balance-amount,
+.balance-net-value,
+.budget-total-amount,
+.budget-cat-amount,
+.recurring-amount,
+.amount-display,
+.numpad-key,
+.movements-total strong {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
 }

@@ -16,8 +16,11 @@ App personal de finanzas estilo "recibo térmico". Hoy está en React + Vite + F
 ## Reglas de la migración
 - Rama: `migracion-angular`. La app Angular vive en la carpeta `angular/`.
   La app React de la raíz NO se toca hasta el último paso; debe seguir funcionando.
-- Diseño: reutilizar `src/styles/global.css` TAL CUAL (mismas clases CSS) y las fuentes
-  de `index.html` (IBM Plex Mono e Inter). El resultado debe verse idéntico al de React.
+- Diseño: ya NO hay que mantener `global.css` igual que React. El rediseño tiene modo claro
+  "Claro y limpio" y modo oscuro "Nocturno": misma estructura, distinta paleta. Las variables
+  viven en `angular/src/styles/tokens.css` (se carga antes de `global.css`); `global.css`
+  mantiene alias de las variables viejas. Fuentes: Inter (`--font-body`) y Space Grotesk
+  (`--font-num`, para montos).
 - Íconos: portar `src/components/icons.jsx` a un componente Angular reutilizable.
 - Datos: el modelo de Firestore NO cambia (`users/{uid}/expenses`, `incomes`, `categories`,
   `incomeCategories`, `recurring`, `budget/current`). Las reglas e índices tampoco.
